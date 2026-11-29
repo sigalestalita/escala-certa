@@ -418,7 +418,7 @@ function desenharEscala(manterRolagem = false) {
       const cls = t ? 'trab' : aberto(d) ? 'folga' : 'fechado';
       const err = errosCel.has(`${f.id}|${d}`) ? ' err' : '';
       const tip = t ? `${t.nome} ${t.inicio}–${t.fim}` : c.motivo && c.motivo !== 'folga' ? c.motivo : 'folga';
-      return `<td><button class="cel ${cls}${err}" data-acao="cel" data-f="${f.id}" data-d="${d}" title="${esc(tip)}" ${escala.status === 'arquivada' ? 'disabled' : ''}>${t ? esc(sigla(t)) : 'F'}</button></td>`;
+      return `<td><button class="cel ${cls}${err}" data-acao="cel" data-f="${f.id}" data-d="${d}" title="${esc(tip)}" ${escala.status === 'arquivada' ? 'disabled' : ''}>${t ? esc(sigla(t)) : c.motivo === 'ausência' ? 'Aus' : 'F'}</button></td>`;
     }).join('')}
     <td class="horas" title="${p.horasSemana.map((h, i) => `semana ${i + 1}: ${formatarHoras(h)}`).join('\n')}">${formatarHoras(maxH)}</td></tr>`;
   }).join('');
