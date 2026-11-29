@@ -1,6 +1,6 @@
 // node scripts/test-motor.mjs
 import assert from 'node:assert/strict';
-import { gerarEscala, avaliarEscala, trocarFolga, regrasPadrao, feriadosNacionais, duracaoTurno, segundaDaSemana, diaSemana } from '../public/motor.js';
+import { gerarEscala, avaliarEscala, trocarFolga, melhorTurnoNoDia, regrasPadrao, feriadosNacionais, duracaoTurno, segundaDaSemana, diaSemana } from '../public/motor.js';
 
 const turnos = [
   { id: 'm', nome: 'Manhã', inicio: '08:00', fim: '16:20', intervaloMin: 60 },
@@ -85,6 +85,11 @@ const trocada = trocarFolga(r.alocacoes, 'f4', diaTrab, diaFolga);
 assert.ok(!trocada.f4[diaTrab].turno);
 assert.equal(trocada.f4[diaFolga].turno, r.alocacoes.f4[diaTrab].turno);
 assert.throws(() => trocarFolga(r.alocacoes, 'f4', diaFolga, diaTrab));
+// trocar para o domingo usa o turno de domingo, não o turno do dia de semana
+const domSemana = semanaDoDia[6];
+if (!r.alocacoes.f4[domSemana].turno) {
+  assert.equal(melhorTurnoNoDia(base(), r.alocacoes, domSemana, 'f4', 'm'), 'd');
+}
 
 // 8. fase 1 (42 h, 1 folga) e regra atual
 const r8 = gerarEscala(base({ regras: regrasPadrao('dez2026'), funcionarios: equipe(10) }));

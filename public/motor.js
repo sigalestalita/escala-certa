@@ -414,7 +414,19 @@ export function avaliarEscala(entrada, alocacoes) {
 
 // Troca a folga de um dia pelo trabalho de outro, na mesma pessoa.
 // O dia que vira trabalho recebe o turno do dia que vira folga.
-export function trocarFolga(alocacoes, funcionarioId, diaQueViraFolga, diaQueViraTrabalho) {
+// Turno mais indicado para alguém trabalhar num dia: o que está com mais falta de gente,
+// depois o de mais movimento; se o dia não tem movimento, o turno sugerido.
+export function melhorTurnoNoDia(entrada, alocacoes, iso, funcionarioId, sugerido) {
+  const r = avaliarEscala(entrada, alocacoes);
+  const f = (entrada.funcionarios || []).find((x) => x.id === funcionarioId);
+  const permitidos = f && f.turnos && f.turnos.length ? new Set(f.turnos) : null;
+  const opcoes = Object.entries(r.cobertura[iso] || {})
+    .filter(([id, c]) => c.minimo > 0 && (!permitidos || permitidos.has(id)))
+    .sort((a, b) => (b[1].minimo - b[1].tem) - (a[1].minimo - a[1].tem) || b[1].minimo - a[1].minimo || (b[0] === sugerido) - (a[0] === sugerido));
+  return opcoes.length ? opcoes[0][0] : sugerido;
+}
+
+export function trocarFolga(alocacoes, funcionarioId, diaQueViraFolga, diaQueViraTrabalho, turnoNovo) {
   const nova = JSON.parse(JSON.stringify(alocacoes));
   const a = nova[funcionarioId];
   if (!a) throw new Error('Funcionário não está na escala.');
@@ -422,7 +434,7 @@ export function trocarFolga(alocacoes, funcionarioId, diaQueViraFolga, diaQueVir
   const folga = a[diaQueViraTrabalho];
   if (!trabalho || !trabalho.turno) throw new Error('O primeiro dia precisa ser um dia de trabalho.');
   if (!folga || folga.turno) throw new Error('O segundo dia precisa ser uma folga.');
-  a[diaQueViraTrabalho] = { turno: trabalho.turno };
+  a[diaQueViraTrabalho] = { turno: turnoNovo || trabalho.turno };
   a[diaQueViraFolga] = { folga: true, motivo: 'troca' };
   return nova;
 }

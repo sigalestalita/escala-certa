@@ -1,7 +1,7 @@
 // Painel da Escala Certa. Sem build: módulos ES servidos direto pelo Worker.
 import { SUPABASE_URL, SUPABASE_CHAVE_PUBLICA } from './config.js';
 import {
-  gerarEscala, avaliarEscala, trocarFolga, regrasPadrao, FASES, DIAS_CURTOS,
+  gerarEscala, avaliarEscala, trocarFolga, melhorTurnoNoDia, regrasPadrao, FASES, DIAS_CURTOS,
   segundaDaSemana, somaDias, diaSemana, formatarDia, formatarHoras, duracaoTurno,
 } from '../motor.js';
 
@@ -650,7 +650,11 @@ raiz.addEventListener('click', async (ev) => {
       case 'aprovar-troca': {
         const t = ED.trocas.find((x) => x.id === id);
         let nova;
-        try { nova = trocarFolga(ED.alocacoes, t.funcionario_id, t.dia_vira_folga, t.dia_vira_trabalho); } catch (e) { return toast(`Não dá para aplicar: ${e.message}`, true); }
+        try {
+          const sugerido = ED.alocacoes[t.funcionario_id]?.[t.dia_vira_folga]?.turno;
+          const turno = melhorTurnoNoDia(ED.entrada, ED.alocacoes, t.dia_vira_trabalho, t.funcionario_id, sugerido);
+          nova = trocarFolga(ED.alocacoes, t.funcionario_id, t.dia_vira_folga, t.dia_vira_trabalho, turno);
+        } catch (e) { return toast(`Não dá para aplicar: ${e.message}`, true); }
         const antes = avaliarEscala(ED.entrada, ED.alocacoes).erros;
         const depois = avaliarEscala(ED.entrada, nova);
         if (depois.erros > antes && !(await confirmar(`Com essa troca a escala passa a ter <b>${depois.erros}</b> problema(s) de lei (antes: ${antes}). Aprovar mesmo assim?`, 'Aprovar assim mesmo', true))) return;
