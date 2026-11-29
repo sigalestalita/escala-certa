@@ -28,7 +28,7 @@ Base: Emenda Constitucional 141/2026 (promulgada em 16/10/2026). **Confirmar as 
 2. Em **Settings → Variables and Secrets**, cadastre como **Secret**:
    - `SUPABASE_URL`: `https://atzwinvlemkyttkrdumn.supabase.co`
    - `SUPABASE_SERVICE_KEY`: a chave secreta do projeto nexa-comercial (Supabase → Project Settings → API Keys): a `secret` (sb_secret_...) ou a `service_role` da aba Legacy. As duas funcionam.
-3. Domínio personalizado: `escala.nexatech.ia.br`.
+3. Domínio: `escalacerta.nexatech.ia.br`, declarado em `wrangler.jsonc` (`routes`). O deploy cria o DNS e o certificado.
 
 Sem os segredos, a página funciona e o formulário responde que o cadastro está fora do ar.
 
