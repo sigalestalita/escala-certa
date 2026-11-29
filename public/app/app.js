@@ -4,6 +4,7 @@ import {
   gerarEscala, avaliarEscala, trocarFolga, melhorTurnoNoDia, regrasPadrao, FASES, DIAS_CURTOS,
   segundaDaSemana, somaDias, diaSemana, formatarDia, formatarHoras, duracaoTurno,
 } from '../motor.js';
+import { logo, icone, AURORA, luz } from '../marca.js';
 
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_CHAVE_PUBLICA, {
   auth: { persistSession: true, storageKey: 'ec-auth', autoRefreshToken: true },
@@ -11,6 +12,7 @@ const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_CHAVE_PUBLICA, {
 
 const raiz = document.getElementById('raiz');
 const ORDEM_DIAS = [1, 2, 3, 4, 5, 6, 0];
+const REGRA_CURTA = { atual: '44 h · 1 folga', dez2026: '42 h · 1 folga', dez2027: '40 h · 2 folgas' };
 const S = { usuario: null, membros: [], org: null, papel: null, empresas: [], empresa: null, turnos: [], demanda: [], funcionarios: [], feriados: [], trocasPendentes: 0 };
 
 // ---------- utilidades ----------
@@ -128,55 +130,153 @@ async function carregarEmpresa() {
 function aplicarMarca() {
   const cor = S.org?.marca?.cor;
   if (cor && /^#[0-9a-f]{6}$/i.test(cor)) {
-    document.documentElement.style.setProperty('--accent', cor);
-    document.documentElement.style.setProperty('--accent-soft', cor + '22');
+    document.documentElement.style.setProperty('--azul', cor);
+    document.documentElement.style.setProperty('--azul-claro', cor);
   }
 }
 const ehEscritorio = () => S.org?.tipo === 'escritorio';
 
 // ---------- casca ----------
+const lerRecolhido = () => { try { return localStorage.getItem('ec-menu') === 'recolhido'; } catch { return false; } };
+let ultimoTopoGota = null;
+
 function casca(rota, conteudo) {
-  const nome = S.org?.marca?.nome || S.org?.nome || 'Escala Certa';
-  const itens = [
-    ['escalas', '#/escalas', 'Escalas', S.trocasPendentes],
-    ['equipe', '#/equipe', 'Equipe'],
-    ['turnos', '#/turnos', 'Turnos e movimento'],
-    ['config', '#/config', 'Configurações'],
+  const marcaNome = S.org?.marca?.nome;
+  const grupos = [
+    { titulo: 'Escala', itens: [
+      ['escalas', '#/escalas', 'Escalas', 'escalas', S.trocasPendentes],
+      ['equipe', '#/equipe', 'Equipe', 'equipe'],
+      ['turnos', '#/turnos', 'Turnos e movimento', 'turnos'],
+    ] },
+    { titulo: 'Gestão', itens: [
+      ...(ehEscritorio() ? [['empresas', '#/empresas', 'Empresas clientes', 'empresas']] : []),
+      ['config', '#/config', 'Configurações', 'configuracoes'],
+    ] },
   ];
-  if (ehEscritorio()) itens.unshift(['empresas', '#/empresas', 'Empresas clientes']);
-  raiz.innerHTML = `<div class="casca">
-    <aside class="lateral">
-      <div class="logo">${esc(nome)}<small>${S.org?.marca?.nome ? 'com Escala Certa' : 'um produto NEXA'}</small></div>
-      ${S.membros.length > 1 ? `<div class="campo"><label for="sel-org">Organização</label><select id="sel-org">${S.membros.map((m) => `<option value="${m.org_id}" ${m.org_id === S.org.id ? 'selected' : ''}>${esc(m.ec_orgs.nome)}</option>`).join('')}</select></div>` : ''}
-      ${ehEscritorio() && S.empresas.length ? `<div class="campo"><label for="sel-empresa">Empresa</label><select id="sel-empresa">${S.empresas.map((e) => `<option value="${e.id}" ${e.id === S.empresa?.id ? 'selected' : ''}>${esc(e.nome)}</option>`).join('')}</select></div>` : ''}
-      <nav class="nav">${itens.map(([k, href, txt, n]) => `<a href="${href}" ${rota === k ? 'aria-current="page"' : ''}><span>${txt}</span>${n ? `<span class="selo-n" title="Trocas de folga esperando você">${n}</span>` : ''}</a>`).join('')}</nav>
-      <div class="rodape-lat"><span>${esc(S.usuario?.email)}</span><a href="#/sair">Sair</a></div>
+  const todos = grupos.flatMap((g) => g.itens);
+  const nomePessoa = S.membros.find((m) => m.org_id === S.org?.id)?.nome || S.usuario?.email || '';
+  const iniciais = String(nomePessoa).split(/[\s@.]+/).filter(Boolean).map((p) => p[0]).slice(0, 2).join('').toUpperCase() || '?';
+  const recolhido = lerRecolhido();
+  raiz.innerHTML = `<div class="app ${recolhido ? 'recolhido' : ''}">${AURORA}
+    <aside class="lateral" aria-label="Menu principal">
+      <div class="marca">
+        <span class="logo-marca">${logo({ altura: 30 })}</span>
+        <span class="nome-marca">${logo({ altura: 24 })}<b>${esc(marcaNome || 'Escala Certa')}</b></span>
+        <button class="recolher" id="recolher" aria-label="${recolhido ? 'Expandir menu' : 'Recolher menu'}" title="${recolhido ? 'Expandir menu' : 'Recolher menu'}">${icone(recolhido ? 'expandir' : 'recolher', 16)}</button>
+      </div>
+      ${S.membros.length > 1 ? `<div class="seletor"><label for="sel-org">Organização</label><select id="sel-org">${S.membros.map((m) => `<option value="${m.org_id}" ${m.org_id === S.org.id ? 'selected' : ''}>${esc(m.ec_orgs.nome)}</option>`).join('')}</select></div>` : ''}
+      ${ehEscritorio() && S.empresas.length ? `<div class="seletor"><label for="sel-empresa">Empresa</label><select id="sel-empresa">${S.empresas.map((e) => `<option value="${e.id}" ${e.id === S.empresa?.id ? 'selected' : ''}>${esc(e.nome)}</option>`).join('')}</select></div>` : ''}
+      <div class="navegacao" id="nav">
+        <span class="gota-sombra" id="gota-sombra" style="opacity:0"></span>
+        <span class="gota" id="gota" style="opacity:0"></span>
+        ${grupos.map((g) => `<div class="grupo"><div class="grupo-titulo">${g.titulo}</div>
+          ${g.itens.map(([k, href, txt, ic, n]) => `<a href="${href}" class="${rota === k ? 'ativo' : ''}" aria-label="${txt}" data-dica="${txt}" ${rota === k ? 'aria-current="page"' : ''}>${icone(ic)}<span class="rotulo">${txt}</span>${n ? `<span class="contador" title="Trocas de folga esperando você">${n}</span>` : ''}</a>`).join('')}
+        </div>`).join('')}
+      </div>
+      <div class="pessoa">
+        <span class="avatar">${esc(iniciais)}</span>
+        <span class="rotulo"><strong>${esc(nomePessoa)}</strong><small>${esc(S.org?.nome || '')}</small></span>
+        <a class="sair" href="#/sair" aria-label="Sair" title="Sair">${icone('sair', 17)}</a>
+      </div>
     </aside>
-    <main class="principal">${conteudo}</main></div>`;
+    <main class="conteudo">
+      <div class="topo-movel"><span class="nome-marca">${logo({ altura: 22 })}<b>${esc(marcaNome || 'Escala Certa')}</b></span><a class="btn sec peq" href="#/sair">Sair</a></div>
+      ${ehEscritorio() && S.empresas.length > 1 ? `<div class="topo-movel"><select id="sel-empresa-m" aria-label="Empresa">${S.empresas.map((e) => `<option value="${e.id}" ${e.id === S.empresa?.id ? 'selected' : ''}>${esc(e.nome)}</option>`).join('')}</select></div>` : ''}
+      <div class="pagina">${conteudo}</div>
+    </main>
+    <nav class="barra-movel" aria-label="Menu rápido">${todos.slice(0, 4).map(([k, href, txt, ic, n]) => `<a href="${href}" class="${rota === k ? 'ativo' : ''}">${icone(ic)}<span>${txt.split(' ')[0]}</span>${n ? '<i class="ponto-alerta"></i>' : ''}</a>`).join('')}</nav>
+  </div>`;
+  ligarMenu();
+  const sm = document.getElementById('sel-empresa-m');
+  if (sm) sm.onchange = async () => { S.empresa = S.empresas.find((e) => e.id === sm.value); await carregarEmpresa(); rotear(); };
   const so = document.getElementById('sel-org');
   if (so) so.onchange = async () => { try { localStorage.setItem('ec-org', so.value); localStorage.removeItem('ec-empresa'); } catch {} await iniciar(); };
   const se = document.getElementById('sel-empresa');
   if (se) se.onchange = async () => { S.empresa = S.empresas.find((e) => e.id === se.value); await carregarEmpresa(); rotear(); };
 }
 
+// a gota de vidro escuro desliza até o item ativo; a sombra clara segue o cursor; o menu recolhe num trilho de ícones
+function ligarMenu() {
+  const app = raiz.querySelector('.app');
+  const lateral = raiz.querySelector('.lateral');
+  const nav = document.getElementById('nav');
+  if (!lateral || !nav) return;
+  luz(lateral);
+  const gota = document.getElementById('gota');
+  const sombra = document.getElementById('gota-sombra');
+  const ativo = nav.querySelector('a.ativo');
+  const semMovimento = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  if (ativo) {
+    const topo = ativo.offsetTop;
+    if (ultimoTopoGota != null && ultimoTopoGota !== topo && !semMovimento) {
+      gota.style.transition = 'none';
+      gota.style.transform = `translateY(${ultimoTopoGota}px)`;
+      gota.style.height = `${ativo.offsetHeight}px`;
+      gota.style.opacity = 1;
+      gota.getBoundingClientRect();
+      gota.style.transition = '';
+      gota.animate([{ scale: '1 1' }, { scale: '0.9 1.35', offset: 0.3 }, { scale: '1.04 0.92', offset: 0.65 }, { scale: '1 1' }], { duration: 620, easing: 'cubic-bezier(.2,.8,.2,1)' });
+    }
+    requestAnimationFrame(() => { gota.style.transform = `translateY(${topo}px)`; gota.style.height = `${ativo.offsetHeight}px`; gota.style.opacity = 1; });
+    ultimoTopoGota = topo;
+  }
+  let dica = null;
+  const tirarDica = () => { dica?.remove(); dica = null; };
+  nav.querySelectorAll('a').forEach((a) => a.addEventListener('mouseenter', () => {
+    sombra.style.transform = `translateY(${a.offsetTop}px)`; sombra.style.height = `${a.offsetHeight}px`; sombra.style.opacity = 1;
+    if (app.classList.contains('recolhido')) {
+      tirarDica();
+      const r = a.getBoundingClientRect();
+      dica = document.createElement('div');
+      dica.className = 'dica'; dica.setAttribute('role', 'tooltip'); dica.textContent = a.dataset.dica; dica.style.top = `${r.top + r.height / 2}px`;
+      document.body.append(dica);
+    }
+  }));
+  nav.addEventListener('mouseleave', () => { sombra.style.opacity = 0; tirarDica(); });
+  document.getElementById('recolher').onclick = () => {
+    const rec = !app.classList.contains('recolhido');
+    try { localStorage.setItem('ec-menu', rec ? 'recolhido' : 'aberto'); } catch {}
+    app.classList.toggle('recolhido', rec);
+    const b = document.getElementById('recolher');
+    b.innerHTML = icone(rec ? 'expandir' : 'recolher', 16);
+    b.setAttribute('aria-label', rec ? 'Expandir menu' : 'Recolher menu');
+    setTimeout(() => { const a = nav.querySelector('a.ativo'); if (a) { gota.style.transform = `translateY(${a.offsetTop}px)`; gota.style.height = `${a.offsetHeight}px`; } }, 460);
+  };
+}
+
+// ---------- telas de vidro (login, primeira empresa, conta sem empresa) ----------
+function telaVidro(miolo, sub = 'Escala de trabalho') {
+  raiz.innerHTML = `<div class="tela-login">${AURORA}<div class="login-coluna">
+    <div class="login-logo">${logo({ altura: 64, animacao: 'entrada' })}<span class="login-nome">Escala Certa</span><p class="login-sub">${esc(sub)}</p></div>
+    ${miolo}
+    <p class="login-rodape">Um produto NEXA · escalacerta.nexatech.ia.br</p></div></div>`;
+  raiz.querySelectorAll('.login-cartao').forEach(luz);
+}
+
 // ---------- login ----------
 function telaLogin(msg = '') {
-  raiz.innerHTML = `<div class="login"><form class="cartao" id="f-login" novalidate>
-    <div class="logo" style="font-family:var(--display);font-weight:800;font-size:1.4rem">Escala Certa<small style="display:block;font:500 .8rem var(--body);color:var(--muted)">um produto NEXA</small></div>
-    <h1 style="font-size:1.3rem">Entrar no painel</h1>
-    <div class="campo"><label for="email">E-mail</label><input id="email" type="email" autocomplete="email" required></div>
+  telaVidro(`<form class="cartao login-cartao" id="f-login" novalidate>
+    <h1>Boas-vindas</h1>
+    <p class="muted">Entre com o e-mail que a NEXA cadastrou para você.</p>
+    <div id="msg-login">${msg ? `<div class="aviso-caixa ok">${esc(msg)}</div>` : ''}</div>
+    <div class="campo"><label for="email">E-mail</label><input id="email" type="email" autocomplete="email" required autofocus></div>
     <div class="campo"><label for="senha">Senha</label><input id="senha" type="password" autocomplete="current-password" required></div>
-    <button class="btn" type="submit">Entrar</button>
-    <p class="muted" id="msg-login" role="status">${esc(msg)}</p>
-    <p class="muted" style="font-size:.85rem">Ainda não tem acesso? <a href="/#lista">Entre na lista de lançamento</a>. Esqueceu a senha? Fale com a NEXA pelo WhatsApp de atendimento.</p>
-  </form></div>`;
+    <button class="btn largo" type="submit" id="b-entrar">Entrar</button>
+    <p class="muted" style="font-size:12px;text-align:center">Esqueceu a senha ou ainda não tem acesso? Fale com a NEXA. <a href="/#lista">Entrar na lista de lançamento</a></p>
+  </form>`, 'Escala de trabalho');
   document.getElementById('f-login').onsubmit = async (e) => {
     e.preventDefault();
-    const m = document.getElementById('msg-login');
-    m.textContent = 'Entrando…';
+    const f = e.target;
+    const b = document.getElementById('b-entrar');
+    b.disabled = true; b.innerHTML = '<span class="girando"></span> Entrando';
     const { error } = await sb.auth.signInWithPassword({ email: document.getElementById('email').value.trim(), password: document.getElementById('senha').value });
-    if (error) { m.textContent = 'E-mail ou senha não conferem.'; return; }
-    await iniciar();
+    if (error) {
+      b.disabled = false; b.textContent = 'Entrar';
+      document.getElementById('msg-login').innerHTML = '<div class="aviso-caixa erro">E-mail ou senha incorretos</div>';
+      f.classList.remove('tremer'); void f.offsetWidth; f.classList.add('tremer');
+      return;
+    }
+    await iniciar(true);
   };
 }
 
@@ -206,10 +306,10 @@ async function criarEmpresa(fd) {
   return emp;
 }
 function telaPrimeiraEmpresa() {
-  raiz.innerHTML = `<div class="login"><form class="cartao" id="f-emp" novalidate style="max-width:560px">
-    <h1 style="font-size:1.3rem">${ehEscritorio() ? 'Cadastre o primeiro cliente' : 'Vamos começar pela sua empresa'}</h1>
+  telaVidro(`<form class="cartao login-cartao" id="f-emp" novalidate>
+    <h1>${ehEscritorio() ? 'Cadastre o primeiro cliente' : 'Vamos começar pela sua empresa'}</h1>
     <p class="muted">Depois você ajusta turnos, movimento e equipe. Criamos dois turnos de exemplo para você editar.</p>
-    ${formEmpresaHtml()}<button class="btn" type="submit">Continuar</button></form></div>`;
+    ${formEmpresaHtml()}<button class="btn largo" type="submit">Continuar</button></form>`, 'Primeiros passos');
   document.getElementById('f-emp').onsubmit = async (e) => {
     e.preventDefault();
     const fd = new FormData(e.target);
@@ -240,7 +340,7 @@ async function viewEscalas() {
       ${escalas.map((s) => {
         const fim = somaDias(s.inicio, s.semanas * 7 - 1);
         const r = s.resumo || {};
-        return `<tr><td><b>${dma(s.inicio)} a ${dma(fim)}</b></td><td>${esc(FASES[s.fase]?.nome || s.fase)}</td>
+        return `<tr><td style="white-space:nowrap"><b>${dm(s.inicio)} a ${dma(fim)}</b></td><td style="white-space:nowrap">${esc(REGRA_CURTA[s.fase] || s.fase)}</td>
         <td>${s.status === 'publicada' ? '<span class="pilula ok">publicada</span>' : s.status === 'arquivada' ? '<span class="pilula">arquivada</span>' : '<span class="pilula alerta">rascunho</span>'}</td>
         <td>${r.erros ? `<span class="pilula erro">${r.erros}</span>` : '<span class="pilula ok">nenhum</span>'}</td>
         <td class="tnum">${r.buracos || 0}</td><td class="tnum">${brl(r.custoHoraExtraMes)}/mês</td>
@@ -348,7 +448,7 @@ function desenharEscala(manterRolagem = false) {
       <div class="numero"><span class="k">Hora extra para cobrir</span><span class="v">${brl(r.custo.custoHoraExtraMes)}</span><span class="k">por mês, estimado</span></div>
       <div class="numero"><span class="k">Horas da equipe usadas</span><span class="v">${pct(r.custo.aproveitamento)}</span><span class="k">do contratado</span></div>
     </div>
-    ${pend.length ? `<div class="cartao nao-imprimir"><h2>Pedidos de troca de folga</h2>${pend.map((t) => `<div class="acoes" style="justify-content:space-between;border-bottom:1px solid var(--line);padding-bottom:10px">
+    ${pend.length ? `<div class="cartao nao-imprimir"><h2>Pedidos de troca de folga</h2>${pend.map((t) => `<div class="acoes" style="justify-content:space-between;border-bottom:1px solid var(--linha);padding-bottom:10px">
       <span><b>${esc(nomeF[t.funcionario_id] || 'Alguém')}</b> quer folgar em <b>${formatarDia(t.dia_vira_folga)}</b> e trabalhar em <b>${formatarDia(t.dia_vira_trabalho)}</b>${t.motivo ? ` · “${esc(t.motivo)}”` : ''}</span>
       <span class="acoes"><button class="btn peq" data-acao="aprovar-troca" data-id="${t.id}">Aprovar</button><button class="btn sec peq" data-acao="recusar-troca" data-id="${t.id}">Recusar</button></span></div>`).join('')}</div>` : ''}
     <div class="rolagem grade-escala"><table class="escala"><thead>${cab}</thead><tbody>${linhas}${cob}</tbody></table></div>
@@ -746,7 +846,7 @@ async function rotear() {
   if (h === '#/sair') { await sb.auth.signOut(); location.hash = ''; return telaLogin('Você saiu.'); }
   if (!S.usuario) return telaLogin();
   if (!S.org) {
-    raiz.innerHTML = `<div class="login"><div class="cartao"><h1 style="font-size:1.3rem">Conta sem empresa</h1><p class="muted">Seu acesso ainda não está ligado a uma empresa. Fale com a NEXA para liberar.</p><a class="btn sec" href="#/sair">Sair</a></div></div>`;
+    telaVidro('<div class="cartao login-cartao"><h1>Conta sem empresa</h1><p class="muted">Seu acesso ainda não está ligado a uma empresa. Fale com a NEXA para liberar.</p><a class="btn sec" href="#/sair">Sair</a></div>');
     return;
   }
   if (!S.empresa) return telaPrimeiraEmpresa();
@@ -763,10 +863,26 @@ async function rotear() {
 }
 window.addEventListener('hashchange', rotear);
 
-async function iniciar() {
+// tela de abertura: ao abrir o painel e logo depois do login
+function splash(msg) {
+  const el = document.createElement('div');
+  el.className = 'splash';
+  el.setAttribute('role', 'status');
+  el.setAttribute('aria-label', 'Abrindo a Escala Certa');
+  el.innerHTML = `${AURORA}<div class="splash-centro"><div class="splash-halo"></div>${logo({ altura: 84, animacao: 'respira' })}
+    <span class="login-nome">Escala Certa</span><div class="splash-barra"><i></i></div>${msg ? `<p class="muted">${esc(msg)}</p>` : ''}</div>`;
+  document.body.append(el);
+  return el;
+}
+async function iniciar(depoisDoLogin = false) {
+  const sp = splash(depoisDoLogin ? 'Preparando suas escalas' : '');
+  const t0 = Date.now();
   try {
     await carregarConta();
   } catch (e) { falhou(e, 'Não deu para carregar a conta'); }
-  rotear();
+  await new Promise((r) => setTimeout(r, Math.max(0, (depoisDoLogin ? 1100 : 650) - (Date.now() - t0))));
+  await rotear();
+  sp.classList.add('saindo');
+  setTimeout(() => sp.remove(), 800);
 }
 iniciar();

@@ -7,36 +7,32 @@
 <meta name="description" content="A 6x1 acabou. Simule em um minuto quantas pessoas e quanto dinheiro a sua empresa vai precisar com a jornada de 42 e 40 horas.">
 <meta property="og:title" content="Quanto o fim da 6x1 custa para a sua empresa?">
 <meta property="og:description" content="Simulador gratuito da Escala Certa: contratações, horas extras e custo mensal com a jornada de 42 e 40 horas.">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%232546d6'/%3E%3Cg fill='%23fff'%3E%3Crect x='5' y='9' width='4' height='14' rx='1'/%3E%3Crect x='10.5' y='9' width='4' height='14' rx='1'/%3E%3Crect x='16' y='9' width='4' height='14' rx='1'/%3E%3C/g%3E%3Crect x='21.5' y='9' width='4' height='14' rx='1' fill='%23f3b33d'/%3E%3C/svg%3E">
+<link rel="icon" href="/favicon.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Inter:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&family=Lexend:wght@500;600&display=swap">
 <style>
 /* Layout: landing de coluna única; o simulador é um painel com entradas à esquerda e resultado à direita, empilhado no celular */
 :root{
-  --bg:#f6f7fa; --surface:#ffffff; --ink:#142033; --muted:#566176; --line:#dce1e9;
-  --accent:#2546d6; --accent-soft:#e7ebfc; --on-accent:#ffffff;
-  --folga:#f3b33d; --folga-soft:#fdf1d8; --ok:#15805a; --alert:#b4471b;
-  --display:"Bricolage Grotesque","Inter",system-ui,sans-serif;
-  --body:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
-  --r:12px;
+  --bg:#eef1f9; --surface:rgba(255,255,255,.62); --ink:#121a3a; --muted:#4a5579; --line:rgba(20,28,61,.09);
+  --accent:#2546d6; --accent-soft:rgba(79,110,240,.13); --on-accent:#ffffff; --noite:#141c3d;
+  --folga:#f3b33d; --folga-soft:rgba(243,179,61,.2); --ok:#1f7a4a; --alert:#c0392b;
+  --display:"Lexend","DM Sans",system-ui,sans-serif;
+  --body:"DM Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --r:20px;
+  --brilho:inset 0 1px 0 rgba(255,255,255,.95),inset 0 -1px 0 rgba(255,255,255,.25);
+  --sombra:0 0 0 1px rgba(20,28,61,.05),0 14px 34px -20px rgba(20,28,61,.32),0 2px 6px -2px rgba(20,28,61,.06);
+  --mola:cubic-bezier(.34,1.4,.5,1);
+  color-scheme:light;
 }
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
-  --bg:#0e1420; --surface:#161e2d; --ink:#e7ecf5; --muted:#9aa6bb; --line:#283247;
-  --accent:#7f97ff; --accent-soft:#1d2848; --on-accent:#0e1420;
-  --folga:#f3b33d; --folga-soft:#3a2f17; --ok:#4fd19b; --alert:#ff9a6b; color-scheme:dark}}
-:root[data-theme="dark"]{
-  --bg:#0e1420; --surface:#161e2d; --ink:#e7ecf5; --muted:#9aa6bb; --line:#283247;
-  --accent:#7f97ff; --accent-soft:#1d2848; --on-accent:#0e1420;
-  --folga:#f3b33d; --folga-soft:#3a2f17; --ok:#4fd19b; --alert:#ff9a6b; color-scheme:dark}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.55}
 .wrap{max-width:1080px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
 h1,h2,h3{font-family:var(--display);line-height:1.08;margin:0;text-wrap:balance;letter-spacing:-.015em}
-h1{font-size:clamp(2.2rem,6vw,3.8rem);font-weight:800}
-h2{font-size:clamp(1.6rem,3.6vw,2.3rem);font-weight:800}
+h1{font-size:clamp(2.2rem,6vw,3.6rem);font-weight:600;letter-spacing:-.03em}
+h2{font-size:clamp(1.6rem,3.6vw,2.2rem);font-weight:600;letter-spacing:-.025em}
 h3{font-size:1.15rem;font-weight:600}
 p{margin:0}
 a{color:var(--accent)}
@@ -144,6 +140,47 @@ details p{margin-top:10px;color:var(--muted);max-width:65ch}
 
 footer{border-top:1px solid var(--line);padding-block:28px 40px;font-size:.85rem;color:var(--muted);display:flex;flex-direction:column;gap:8px}
 
+
+/* sistema de vidro (o mesmo do Lumi CRM), com as cores da Escala Certa */
+.aurora{position:fixed;inset:0;z-index:-1;overflow:hidden;background:linear-gradient(160deg,#f5f7fd 0%,#e9edf9 55%,#f6f2ea 100%);pointer-events:none}
+.aurora i{position:absolute;border-radius:50%;will-change:transform;animation:deriva 28s ease-in-out infinite alternate}
+.aurora i:nth-child(1){width:62vmax;height:62vmax;left:-22vmax;top:-24vmax;background:radial-gradient(circle,rgba(79,110,240,.5),rgba(79,110,240,0) 66%)}
+.aurora i:nth-child(2){width:46vmax;height:46vmax;left:-10vmax;bottom:-22vmax;background:radial-gradient(circle,rgba(243,179,61,.45),rgba(243,179,61,0) 64%);animation-duration:34s;animation-direction:alternate-reverse}
+.aurora i:nth-child(3){width:54vmax;height:54vmax;right:-20vmax;top:4vmax;background:radial-gradient(circle,rgba(37,70,214,.34),rgba(37,70,214,0) 66%);animation-duration:40s}
+.aurora i:nth-child(4){width:38vmax;height:38vmax;right:18vmax;bottom:-18vmax;background:radial-gradient(circle,rgba(243,179,61,.26),rgba(169,180,214,0) 64%);animation-duration:31s;animation-direction:alternate-reverse}
+@keyframes deriva{0%{transform:translate3d(0,0,0) scale(1)}50%{transform:translate3d(6vmax,4vmax,0) scale(1.08)}100%{transform:translate3d(-3vmax,8vmax,0) scale(.96)}}
+body{background:var(--bg)}
+.marca{font-weight:600;letter-spacing:-.02em}
+.marca svg{filter:drop-shadow(0 2px 6px rgba(20,28,61,.14))}
+.eyebrow{font-size:.72rem;font-weight:700;letter-spacing:.14em;color:var(--muted)}
+.btn{border-radius:12px;color:#fff;background:radial-gradient(120% 160% at 20% 0%,#3d5fe6,var(--noite) 65%);box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 8px 18px -8px rgba(20,28,61,.7);transition:transform .25s var(--mola),background .2s}
+.btn:hover{filter:none;transform:translateY(-1px);background:radial-gradient(120% 160% at 20% 0%,#4f6ef0,#1f2b63 65%)}
+.btn.ghost{color:var(--ink);border:1px solid rgba(255,255,255,.9);background:rgba(255,255,255,.66);box-shadow:var(--brilho),0 0 0 1px rgba(20,28,61,.07),0 4px 10px -6px rgba(20,28,61,.25);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+.btn.ghost:hover{background:rgba(255,255,255,.92)}
+.semanas,.painel,.form,.cartao{background:var(--surface);-webkit-backdrop-filter:blur(22px) saturate(175%);backdrop-filter:blur(22px) saturate(175%);border:1px solid rgba(255,255,255,.75);box-shadow:var(--brilho),var(--sombra)}
+.semanas,.painel,.form{border-radius:var(--r)}
+.cartao{border-radius:16px;background:rgba(255,255,255,.7)}
+.dia{border-radius:9px;color:#fff;background:radial-gradient(120% 160% at 20% 0%,#4f6ef0,#2a3d9e 70%);box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 4px 10px -6px rgba(37,70,214,.7)}
+.dia.f{color:#8a5a00;background:var(--folga-soft);border:0;box-shadow:inset 0 0 0 1px rgba(243,179,61,.4)}
+.legenda i{background:#3b56d8;border-radius:4px}
+.legenda i.f{background:var(--folga-soft);border:0;box-shadow:inset 0 0 0 1px rgba(243,179,61,.5)}
+.prazos{border-color:var(--line)}
+.prazo .v{font-weight:600;background:linear-gradient(120deg,var(--noite),#4f6ef0);-webkit-background-clip:text;background-clip:text;color:transparent}
+.abas{border:0;border-radius:15px;padding:4px;background:rgba(20,28,61,.05);box-shadow:inset 0 1px 2px rgba(20,28,61,.08),0 1px 0 rgba(255,255,255,.8)}
+.aba{border-radius:11px;color:var(--muted)}
+.aba[aria-selected="true"]{color:var(--noite);background:rgba(255,255,255,.95);box-shadow:var(--brilho),0 2px 8px -3px rgba(20,28,61,.3),inset 0 -2px 0 var(--folga)}
+.entradas{border-right-color:var(--line)}
+.campo input,.campo select,.form input{border:1px solid rgba(20,28,61,.1);background:rgba(255,255,255,.72);border-radius:12px;box-shadow:inset 0 1px 2px rgba(20,28,61,.05)}
+.campo input:focus,.campo select:focus,.form input:focus{background:#fff;border-color:#4f6ef0;box-shadow:0 0 0 4px rgba(79,110,240,.16)}
+.seg button{border:0;background:rgba(20,28,61,.05);box-shadow:inset 0 1px 2px rgba(20,28,61,.06)}
+.seg button[aria-pressed="true"]{color:var(--noite);background:rgba(255,255,255,.95);box-shadow:var(--brilho),0 2px 8px -3px rgba(20,28,61,.3),inset 0 -2px 0 var(--folga)}
+.destaque .n{font-weight:600;background:linear-gradient(120deg,var(--noite),#4f6ef0);-webkit-background-clip:text;background-clip:text;color:transparent}
+.aviso{background:rgba(255,255,255,.55);border-radius:14px;box-shadow:inset 3px 0 0 var(--folga)}
+.selo{background:rgba(243,179,61,.22);color:#8a5a00}
+.passo{border-top-color:var(--folga)}
+details{border-bottom-color:var(--line)}
+@media (prefers-reduced-motion:reduce){.aurora i{animation:none}}
+
 @media (max-width:860px){
   .hero{grid-template-columns:1fr;gap:28px;padding-block:20px 40px}
   .painel{grid-template-columns:1fr}
@@ -163,10 +200,11 @@ footer{border-top:1px solid var(--line);padding-block:28px 40px;font-size:.85rem
 </style>
 </head>
 <body>
+<div class="aurora" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
 <div class="wrap">
 
 <header class="top">
-  <a class="marca" href="/">Escala Certa <small>um produto NEXA</small></a>
+  <a class="marca" href="/"><svg width="30" height="24" viewBox="0 0 40 32" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4f6ef0"/><stop offset="1" stop-color="#141c3d"/></linearGradient></defs><rect x="1" y="4" width="8" height="26" rx="3" fill="url(#lg)"/><rect x="11" y="4" width="8" height="26" rx="3" fill="url(#lg)"/><rect x="21" y="4" width="8" height="26" rx="3" fill="url(#lg)"/><rect x="31" y="4" width="8" height="26" rx="3" fill="#f3b33d"/></svg>Escala Certa <small>um produto NEXA</small></a>
   <span style="display:flex;gap:10px;align-items:center"><a href="/app/" style="font-weight:600;text-decoration:none">Entrar</a><a class="btn ghost" href="#simulador">Simular grátis</a></span>
 </header>
 
