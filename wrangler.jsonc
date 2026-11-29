@@ -1,6 +1,8 @@
 {
   "name": "escala-certa",
   "main": "worker.js",
+  // mantém também o endereço escala-certa.sigalestalita.workers.dev
+  "workers_dev": true,
   "compatibility_date": "2025-10-01",
   // mantém os segredos criados no painel do Cloudflare (SUPABASE_URL, SUPABASE_SERVICE_KEY) a cada deploy
   "keep_vars": true,
