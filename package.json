@@ -1,1 +1,5 @@
-{"type":"module","private":true,"scripts":{"test":"node scripts/test.mjs"}}
+{
+  "type": "module",
+  "private": true,
+  "scripts": { "test": "node scripts/test.mjs && node scripts/test-motor.mjs" }
+}

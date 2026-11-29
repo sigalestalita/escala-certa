@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Escala Certa · admin NEXA</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Inter:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="/app/painel.css">
+<style>.wrap{max-width:1080px;margin:0 auto;padding:24px max(16px,env(safe-area-inset-right,0px)) 60px max(16px,env(safe-area-inset-left,0px));display:flex;flex-direction:column;gap:18px}.senha{font-family:ui-monospace,monospace;font-size:1.1rem;background:var(--surface-2);padding:10px;border-radius:8px}</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+<div id="aviso" role="status" aria-live="polite"></div>
+<script type="module">
+const app = document.getElementById('app');
+const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+let token = '';
+try { token = sessionStorage.getItem('ec-admin') || ''; } catch {}
+let R = null;
+
+function toast(msg, erro) { const el = document.createElement('div'); el.className = 'toast' + (erro ? ' erro' : ''); el.textContent = msg; document.getElementById('aviso').append(el); setTimeout(() => el.remove(), 5000); }
+async function api(rota, corpo) {
+  const r = await fetch(`/api/admin/${rota}`, { method: corpo ? 'POST' : 'GET', headers: { 'x-admin-token': token, 'content-type': 'application/json' }, body: corpo ? JSON.stringify(corpo) : undefined });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw Object.assign(new Error(j.erro || `Erro ${r.status}`), { status: r.status });
+  return j;
+}
+function telaToken(msg = '') {
+  app.innerHTML = `<form class="cartao" id="f-tok" style="max-width:420px"><h1>Admin da Escala Certa</h1><p class="muted">Área da NEXA para criar clientes e acessos.</p>
+    <div class="campo"><label for="tok">Senha de administração</label><input id="tok" type="password" required autocomplete="off"></div>
+    <button class="btn" type="submit">Entrar</button><p class="muted" role="status">${esc(msg)}</p></form>`;
+  document.getElementById('f-tok').onsubmit = async (e) => { e.preventDefault(); token = document.getElementById('tok').value; try { sessionStorage.setItem('ec-admin', token); } catch {} await carregar(); };
+}
+async function carregar() {
+  try { R = await api('resumo'); desenhar(); }
+  catch (e) { if (e.status === 401 || e.status === 503) { try { sessionStorage.removeItem('ec-admin'); } catch {} return telaToken(e.message); } toast(e.message, true); }
+}
+function desenhar(senhaNova) {
+  const dt = (s) => new Date(s).toLocaleDateString('pt-BR');
+  app.innerHTML = `<div class="topo"><div class="t"><h1>Admin da Escala Certa</h1><p class="muted">${R.orgs.length} clientes · WhatsApp automático ${R.whatsapp ? '<span class="pilula ok">ligado</span>' : '<span class="pilula">desligado</span>'}</p></div>
+    <div class="acoes"><a class="btn sec" href="/app/">Abrir o painel</a><button class="btn sec" id="sair">Sair</button></div></div>
+    ${senhaNova ? `<div class="cartao" style="border-color:var(--ok)"><h2>Acesso pronto</h2><p>Envie ao cliente o endereço <b>${esc(location.origin)}/app/</b>, o e-mail <b>${esc(senhaNova.email)}</b> e a senha abaixo. Ela não aparece de novo.</p><div class="senha">${esc(senhaNova.senha)}</div><div class="acoes"><button class="btn sec" id="copiar">Copiar mensagem para o cliente</button></div></div>` : ''}
+    <div class="grade2">
+      <form class="cartao" id="f-org"><h2>Novo cliente</h2>
+        <div class="campo"><label for="o-nome">Nome (empresa ou escritório)</label><input id="o-nome" name="nome" required></div>
+        <div class="grade2"><div class="campo"><label for="o-tipo">Tipo</label><select id="o-tipo" name="tipo"><option value="empresa">Empresa (uma loja ou rede)</option><option value="escritorio">Escritório contábil ou DP</option></select></div>
+        <div class="campo"><label for="o-plano">Plano</label><select id="o-plano" name="plano"><option>piloto</option><option>fundador</option><option>loja</option><option>equipe</option><option>rede</option><option>escritorio</option></select></div></div>
+        <button class="btn" type="submit">Criar cliente</button></form>
+      <form class="cartao" id="f-acesso"><h2>Dar acesso</h2>
+        <div class="campo"><label for="a-org">Cliente</label><select id="a-org" name="orgId" required>${R.orgs.map((o) => `<option value="${o.id}">${esc(o.nome)}</option>`).join('')}</select></div>
+        <div class="grade2"><div class="campo"><label for="a-email">E-mail</label><input id="a-email" name="email" type="email" required></div><div class="campo"><label for="a-nome">Nome</label><input id="a-nome" name="nome"></div></div>
+        <div class="campo"><label for="a-papel">Papel</label><select id="a-papel" name="papel"><option value="admin">Admin (pode mudar a marca)</option><option value="gestor">Gestor</option></select></div>
+        <div class="acoes"><button class="btn" type="submit">Criar acesso</button><button class="btn sec" type="button" id="b-senha">Gerar senha nova para este e-mail</button></div></form>
+    </div>
+    <div class="cartao"><h2>Clientes</h2><div class="rolagem"><table class="tabela"><thead><tr><th>Cliente</th><th>Tipo</th><th>Plano</th><th>Empresas</th><th>Acessos</th><th>Desde</th></tr></thead><tbody>
+      ${R.orgs.map((o) => `<tr><td><b>${esc(o.nome)}</b></td><td>${o.tipo === 'escritorio' ? 'escritório' : 'empresa'}</td><td>${esc(o.plano)}</td><td>${o.ec_empresas.map((e) => esc(e.nome)).join(', ') || '—'}</td><td>${o.ec_membros.map((m) => `${esc(m.email)} <span class="pilula">${m.papel}</span>`).join('<br>') || '—'}</td><td>${dt(o.criado_em)}</td></tr>`).join('') || '<tr><td colspan="6" class="muted">Nenhum cliente ainda.</td></tr>'}
+    </tbody></table></div></div>
+    <div class="cartao"><h2>Lista de lançamento (${R.leads.length})</h2><div class="rolagem"><table class="tabela"><thead><tr><th>Quando</th><th>Nome</th><th>Empresa</th><th>Perfil</th><th>Tamanho</th><th>Contato</th><th>Origem</th><th></th></tr></thead><tbody>
+      ${R.leads.map((l) => `<tr><td>${dt(l.criado_em)}</td><td><b>${esc(l.nome)}</b></td><td>${esc(l.empresa || '')}</td><td>${esc(l.cargo || '')}</td><td>${esc(l.funcionarios || '')}</td><td>${esc(l.email)}<br>${esc(l.whatsapp || '')}</td><td>${esc(l.canal || '')}</td>
+        <td><button class="btn sec peq" data-lead="${l.id}">Virar cliente</button></td></tr>`).join('') || '<tr><td colspan="8" class="muted">Ninguém na lista ainda.</td></tr>'}
+    </tbody></table></div></div>`;
+  document.getElementById('sair').onclick = () => { try { sessionStorage.removeItem('ec-admin'); } catch {} token = ''; telaToken(); };
+  const cp = document.getElementById('copiar');
+  if (cp) cp.onclick = async () => {
+    const t = `Seu acesso à Escala Certa está pronto.\nEndereço: ${location.origin}/app/\nE-mail: ${senhaNova.email}\nSenha: ${senhaNova.senha}`;
+    try { await navigator.clipboard.writeText(t); toast('Mensagem copiada.'); } catch { toast('Não deu para copiar. Selecione a senha à mão.', true); }
+  };
+  document.getElementById('f-org').onsubmit = async (e) => {
+    e.preventDefault();
+    const fd = new FormData(e.target);
+    try { const { org } = await api('orgs', Object.fromEntries(fd)); toast(`Cliente ${org.nome} criado. Agora dê o acesso.`); R = await api('resumo'); desenhar(); document.getElementById('a-org').value = org.id; document.getElementById('a-email').focus(); }
+    catch (err) { toast(err.message, true); }
+  };
+  document.getElementById('f-acesso').onsubmit = async (e) => {
+    e.preventDefault();
+    const fd = Object.fromEntries(new FormData(e.target));
+    try { const r = await api('acessos', fd); R = await api('resumo'); if (r.senha) desenhar(r); else { desenhar(); toast('Esse e-mail já tinha acesso: foi ligado a este cliente com a senha que já usa.'); } }
+    catch (err) { toast(err.message, true); }
+  };
+  document.getElementById('b-senha').onclick = async () => {
+    const email = document.getElementById('a-email').value.trim();
+    if (!email) return toast('Digite o e-mail primeiro.', true);
+    try { const r = await api('senha', { email }); desenhar(r); } catch (err) { toast(err.message, true); }
+  };
+  app.querySelectorAll('[data-lead]').forEach((b) => b.onclick = () => {
+    const l = R.leads.find((x) => String(x.id) === b.dataset.lead);
+    document.getElementById('o-nome').value = l.empresa || l.nome;
+    document.getElementById('o-tipo').value = /contador/i.test(l.cargo || '') ? 'escritorio' : 'empresa';
+    document.getElementById('o-plano').value = 'fundador';
+    document.getElementById('a-email').value = l.email;
+    document.getElementById('a-nome').value = l.nome;
+    document.getElementById('o-nome').focus();
+    toast('Dados do lead preenchidos. Crie o cliente e depois o acesso.');
+  });
+}
+if (token) carregar(); else telaToken();
+</script>
+</body>
+</html>

@@ -7,7 +7,7 @@
   "assets": {
     "directory": "./public",
     "binding": "ASSETS",
-    "run_worker_first": ["/api/*"]
+    "run_worker_first": ["/api/*", "/e/*"]
   },
   // domínio próprio: o deploy cria o registro de DNS e o certificado sozinho
   "routes": [{ "pattern": "escalacerta.nexatech.ia.br", "custom_domain": true }],

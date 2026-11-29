@@ -1,44 +1,64 @@
 # Escala Certa
 
-Landing e simulador gratuito do fim da escala 6x1, um produto NEXA. Serve para validar a demanda antes de construir o gerador de escala.
+Escala de trabalho dentro da lei para o fim da 6x1 (EC 141/2026). Um produto NEXA em **https://escalacerta.nexatech.ia.br**.
 
-- `public/index.html`: a página (hero, prazos, simulador com três perfis, lista de lançamento, dúvidas).
-- `public/simulador.js`: o cálculo. Funções puras, testadas em `scripts/test.mjs` (`npm test`).
-- `worker.js`: serve a página e recebe o formulário em `POST /api/lead`, gravando na tabela `leads_inbound` do Supabase **nexa-comercial** com `produto = 'Escala Certa'` e `material = 'simulador-6x1'`.
+O que é o produto, as regras, os planos e os próximos passos estão em [PRODUTO.md](PRODUTO.md).
 
-## Regras e premissas do simulador
+| Endereço | O que é |
+|---|---|
+| `/` | Landing com o simulador de custo e a lista de lançamento |
+| `/app/` | Painel do cliente (empresa, RH ou escritório contábil) |
+| `/app/admin.html` | Admin da NEXA: clientes, acessos, lista de lançamento |
+| `/e/<token>` | Link pessoal do funcionário: ver a escala, confirmar, pedir troca |
 
-Base: Emenda Constitucional 141/2026 (promulgada em 16/10/2026). **Confirmar as datas no Diário Oficial.**
+## Código
 
-| Fase | Quando | Regra usada |
+- `public/motor.js`: o motor de escala (gerar, conferir a lei, custo, troca de folga). Funções puras.
+- `public/simulador.js`: o cálculo do simulador da landing.
+- `public/app/`: o painel (`app.js`, `painel.css`; o cliente do Supabase fica em `vendor/`).
+- `public/funcionario/index.html`: a página do link pessoal.
+- `worker.js`: serve tudo e responde a API (`/api/lead`, `/api/funcionario/*`, `/api/whatsapp/*`, `/api/admin/*`).
+- `supabase/0001_escala.sql`: tabelas `ec_*` e regras de acesso (já aplicado no projeto nexa-comercial).
+- Testes: `npm test` (simulador e motor).
+
+Sem etapa de build: o Cloudflare publica a pasta `public/` e o `worker.js` a cada push na `main`.
+
+## Configuração no Cloudflare (Worker `escala-certa`)
+
+Em **Settings → Variables and Secrets**, todos como **Secret**:
+
+| Nome | Valor | Para quê |
 |---|---|---|
-| 1 | 2 meses após a publicação (dez/2026) | 42 h por semana, uma folga |
-| 2 | 14 meses após a publicação (dez/2027) | 40 h por semana, duas folgas |
+| `SUPABASE_URL` | `https://atzwinvlemkyttkrdumn.supabase.co` | banco |
+| `SUPABASE_SERVICE_KEY` | chave secreta do Supabase (`sb_secret_...`) | link do funcionário, admin, lista |
+| `ADMIN_TOKEN` | uma senha longa, com 16 caracteres ou mais | entrar em `/app/admin.html` |
 
-- Hoje a equipe trabalha em 6x1, 44 h, e a empresa quer manter a mesma cobertura.
-- Contratações: o maior número entre "repor as horas" e "manter as mesmas pessoas em cada dia aberto".
-- Valor da hora = salário ÷ (jornada × 5): 220, 210, 200.
-- Hora extra: adicional de 50% e reflexos (DSR, FGTS) estimados em 25%; 4,33 semanas por mês.
-- Encargos e provisões: 35%, 40% (padrão) ou 70%, escolhidos na página.
-- Ponto a confirmar: se as duas folgas já valem na fase de 42 h. Hoje o simulador aplica só na fase de 40 h.
+O domínio `escalacerta.nexatech.ia.br` está declarado em `wrangler.jsonc` e é criado no deploy.
 
-## Publicação (Cloudflare, igual ao nexa-cowork e ao nexa-brain)
+## Como dar acesso a um cliente
 
-1. Worker do Cloudflare ligado a este repositório. Build command vazio; deploy command `npx wrangler deploy`. Cada push em `main` publica.
-2. Em **Settings → Variables and Secrets**, cadastre como **Secret**:
-   - `SUPABASE_URL`: `https://atzwinvlemkyttkrdumn.supabase.co`
-   - `SUPABASE_SERVICE_KEY`: a chave secreta do projeto nexa-comercial (Supabase → Project Settings → API Keys): a `secret` (sb_secret_...) ou a `service_role` da aba Legacy. As duas funcionam.
-3. Domínio: `escalacerta.nexatech.ia.br`, declarado em `wrangler.jsonc` (`routes`). O deploy cria o DNS e o certificado.
+1. Abra `/app/admin.html` e entre com o `ADMIN_TOKEN`.
+2. Em **Novo cliente**, crie a empresa ou o escritório. Ou clique em **Virar cliente** num contato da lista de lançamento.
+3. Em **Dar acesso**, informe o e-mail. A senha aparece uma vez só: copie a mensagem e mande ao cliente.
+4. No primeiro acesso, o cliente cadastra a empresa, a equipe e os turnos, e gera a primeira escala.
 
-Sem os segredos, a página funciona e o formulário responde que o cadastro está fora do ar.
+## WhatsApp automático (opcional)
 
-## Ver os contatos
+Sem configuração, o painel envia por **Abrir no WhatsApp**: abre a conversa com a mensagem e o link prontos, e o gestor só aperta enviar. Para enviar a todos de uma vez pela API oficial da Meta:
+
+1. No Meta Business, crie um app com WhatsApp e um número de envio.
+2. Crie o modelo de mensagem `escala_publicada`, categoria **Utilidade**, idioma **Português (BR)**, com este texto:
+   > Olá, {{1}}! Sua escala na {{2}} de {{3}} está pronta. Veja seus turnos e confirme por aqui: {{4}}
+3. Cadastre no Worker os Secrets: `WHATSAPP_TOKEN` (token permanente do usuário do sistema), `WHATSAPP_PHONE_ID`, `WHATSAPP_VERIFY_TOKEN` (qualquer texto) e `WHATSAPP_APP_SECRET` (chave secreta do app).
+4. No app da Meta, configure o webhook em `https://escalacerta.nexatech.ia.br/api/whatsapp/webhook`, com o mesmo `WHATSAPP_VERIFY_TOKEN`, e assine o campo `messages`.
+
+Quem responde "ok", "confirmo" ou "sim" tem a escala marcada como confirmada e recebe um obrigado.
+
+## Ver os contatos da lista
 
 ```sql
 select criado_em, nome, empresa, cargo, funcionarios, whatsapp, email, canal, rastreio->'simulacao' as simulacao
 from leads_inbound where produto = 'Escala Certa' order by criado_em desc;
 ```
 
-## Anúncios
-
-Use links com UTM (ex.: `?utm_source=meta&utm_campaign=6x1-empresa`). A página guarda os parâmetros e grava no contato. Se o pixel da Meta for instalado, o envio do formulário dispara o evento `Lead`.
+Nos anúncios, use links com UTM (ex.: `?utm_source=meta&utm_campaign=6x1-empresa`). A página grava a campanha no contato e dispara o evento `Lead` do pixel da Meta quando ele estiver instalado.
