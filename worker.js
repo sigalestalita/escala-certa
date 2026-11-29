@@ -71,14 +71,14 @@ async function receberLead(request, env) {
     ip_hash: await hashIp(request.headers.get('cf-connecting-ip')),
   };
 
-  const resp = await fetch(`${env.SUPABASE_URL}/rest/v1/leads_inbound`, {
+  const chave = env.SUPABASE_SERVICE_KEY.trim();
+  const headers = { apikey: chave, 'content-type': 'application/json', prefer: 'return=minimal' };
+  // chave antiga (service_role, um JWT) vai também no Authorization; a nova (sb_secret_...) só no apikey
+  if (!chave.startsWith('sb_')) headers.authorization = `Bearer ${chave}`;
+
+  const resp = await fetch(`${env.SUPABASE_URL.trim().replace(/\/+$/, '')}/rest/v1/leads_inbound`, {
     method: 'POST',
-    headers: {
-      apikey: env.SUPABASE_SERVICE_KEY,
-      authorization: `Bearer ${env.SUPABASE_SERVICE_KEY}`,
-      'content-type': 'application/json',
-      prefer: 'return=minimal',
-    },
+    headers,
     body: JSON.stringify(linha),
   });
 

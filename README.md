@@ -27,7 +27,7 @@ Base: Emenda Constitucional 141/2026 (promulgada em 16/10/2026). **Confirmar as 
 1. Worker do Cloudflare ligado a este repositório. Build command vazio; deploy command `npx wrangler deploy`. Cada push em `main` publica.
 2. Em **Settings → Variables and Secrets**, cadastre como **Secret**:
    - `SUPABASE_URL`: `https://atzwinvlemkyttkrdumn.supabase.co`
-   - `SUPABASE_SERVICE_KEY`: a chave `service_role` do projeto nexa-comercial (Supabase → Project Settings → API).
+   - `SUPABASE_SERVICE_KEY`: a chave secreta do projeto nexa-comercial (Supabase → Project Settings → API Keys): a `secret` (sb_secret_...) ou a `service_role` da aba Legacy. As duas funcionam.
 3. Domínio personalizado: `escala.nexatech.ia.br`.
 
 Sem os segredos, a página funciona e o formulário responde que o cadastro está fora do ar.
