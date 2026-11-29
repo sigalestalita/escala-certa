@@ -1,0 +1,467 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Escala Certa · simulador do fim da 6x1</title>
+<meta name="description" content="A 6x1 acabou. Simule em um minuto quantas pessoas e quanto dinheiro a sua empresa vai precisar com a jornada de 42 e 40 horas.">
+<meta property="og:title" content="Quanto o fim da 6x1 custa para a sua empresa?">
+<meta property="og:description" content="Simulador gratuito da Escala Certa: contratações, horas extras e custo mensal com a jornada de 42 e 40 horas.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%232546d6'/%3E%3Cg fill='%23fff'%3E%3Crect x='5' y='9' width='4' height='14' rx='1'/%3E%3Crect x='10.5' y='9' width='4' height='14' rx='1'/%3E%3Crect x='16' y='9' width='4' height='14' rx='1'/%3E%3C/g%3E%3Crect x='21.5' y='9' width='4' height='14' rx='1' fill='%23f3b33d'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Inter:wght@400;500;600&display=swap">
+<style>
+/* Layout: landing de coluna única; o simulador é um painel com entradas à esquerda e resultado à direita, empilhado no celular */
+:root{
+  --bg:#f6f7fa; --surface:#ffffff; --ink:#142033; --muted:#566176; --line:#dce1e9;
+  --accent:#2546d6; --accent-soft:#e7ebfc; --on-accent:#ffffff;
+  --folga:#f3b33d; --folga-soft:#fdf1d8; --ok:#15805a; --alert:#b4471b;
+  --display:"Bricolage Grotesque","Inter",system-ui,sans-serif;
+  --body:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --r:12px;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0e1420; --surface:#161e2d; --ink:#e7ecf5; --muted:#9aa6bb; --line:#283247;
+  --accent:#7f97ff; --accent-soft:#1d2848; --on-accent:#0e1420;
+  --folga:#f3b33d; --folga-soft:#3a2f17; --ok:#4fd19b; --alert:#ff9a6b; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0e1420; --surface:#161e2d; --ink:#e7ecf5; --muted:#9aa6bb; --line:#283247;
+  --accent:#7f97ff; --accent-soft:#1d2848; --on-accent:#0e1420;
+  --folga:#f3b33d; --folga-soft:#3a2f17; --ok:#4fd19b; --alert:#ff9a6b; color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.55}
+.wrap{max-width:1080px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1,h2,h3{font-family:var(--display);line-height:1.08;margin:0;text-wrap:balance;letter-spacing:-.015em}
+h1{font-size:clamp(2.2rem,6vw,3.8rem);font-weight:800}
+h2{font-size:clamp(1.6rem,3.6vw,2.3rem);font-weight:800}
+h3{font-size:1.15rem;font-weight:600}
+p{margin:0}
+a{color:var(--accent)}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.muted{color:var(--muted)}
+.eyebrow{font-size:.78rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+.tnum{font-variant-numeric:tabular-nums}
+
+/* topo */
+.top{padding-block:18px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.marca{display:flex;align-items:center;gap:10px;font-family:var(--display);font-weight:800;font-size:1.2rem;color:var(--ink);text-decoration:none}
+.marca small{font-family:var(--body);font-weight:500;font-size:.75rem;color:var(--muted)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:10px;padding:13px 20px;font:600 1rem var(--body);cursor:pointer;text-decoration:none;background:var(--accent);color:var(--on-accent)}
+.btn:hover{filter:brightness(1.08)}
+.btn.ghost{background:transparent;color:var(--accent);border:1.5px solid var(--accent)}
+.btn[disabled]{opacity:.6;cursor:wait}
+
+/* hero */
+.hero{display:grid;grid-template-columns:1.15fr .85fr;gap:48px;align-items:center;padding-block:40px 56px}
+.hero .txt{display:flex;flex-direction:column;gap:20px;min-width:0}
+.hero .lead{font-size:1.15rem;color:var(--muted);max-width:52ch}
+.hero .ctas{display:flex;flex-wrap:wrap;gap:12px}
+.semanas{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:22px;display:flex;flex-direction:column;gap:18px}
+.semana{display:flex;flex-direction:column;gap:8px}
+.semana .rot{display:flex;justify-content:space-between;font-size:.85rem;color:var(--muted)}
+.semana .rot b{color:var(--ink)}
+.dias{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.dia{border-radius:7px;padding:10px 0;text-align:center;font-size:.78rem;font-weight:600;background:var(--accent);color:var(--on-accent)}
+.dia.f{background:var(--folga-soft);color:var(--ink);border:1.5px dashed var(--folga)}
+.legenda{display:flex;gap:16px;font-size:.8rem;color:var(--muted);flex-wrap:wrap}
+.legenda span{display:inline-flex;align-items:center;gap:6px}
+.legenda i{width:12px;height:12px;border-radius:3px;background:var(--accent);display:inline-block}
+.legenda i.f{background:var(--folga-soft);border:1.5px dashed var(--folga)}
+
+/* linha do tempo */
+.prazos{display:grid;grid-template-columns:repeat(3,1fr);gap:0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin-bottom:64px}
+.prazo{padding:20px 20px 20px 0;display:flex;flex-direction:column;gap:4px;min-width:0}
+.prazo + .prazo{padding-left:20px;border-left:1px solid var(--line)}
+.prazo .q{font-size:.8rem;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.06em}
+.prazo .v{font-family:var(--display);font-weight:800;font-size:1.6rem}
+.prazo p{font-size:.92rem;color:var(--muted)}
+
+/* simulador */
+.sim{scroll-margin-top:16px;display:flex;flex-direction:column;gap:20px;margin-bottom:72px}
+.sim > header{display:flex;flex-direction:column;gap:10px;max-width:60ch}
+.abas{display:flex;gap:6px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:5px;width:max-content;max-width:100%;overflow-x:auto}
+.aba{border:0;background:transparent;color:var(--muted);font:600 .95rem var(--body);padding:10px 16px;border-radius:8px;cursor:pointer;white-space:nowrap}
+.aba[aria-selected="true"]{background:var(--accent);color:var(--on-accent)}
+.painel{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);background:var(--surface);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.entradas{padding:26px;display:flex;flex-direction:column;gap:18px;border-right:1px solid var(--line)}
+.campo{display:flex;flex-direction:column;gap:6px}
+.campo label{font-weight:600;font-size:.95rem}
+.campo .ajuda{font-size:.82rem;color:var(--muted)}
+.campo input,.campo select{font:500 1.05rem var(--body);color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:10px;padding:11px 12px;width:100%}
+.campo input:focus,.campo select:focus{border-color:var(--accent);outline:none}
+.prefixo{position:relative}
+.prefixo span{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--muted);font-weight:500}
+.prefixo input{padding-left:38px}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.seg button{border:1.5px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px;padding:10px 4px;font:600 .92rem var(--body);cursor:pointer}
+.seg button[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
+.saida{padding:26px;display:flex;flex-direction:column;gap:20px;min-width:0}
+.destaque{display:flex;flex-direction:column;gap:6px}
+.destaque .n{font-family:var(--display);font-weight:800;font-size:clamp(2.4rem,6vw,3.4rem);line-height:1;color:var(--accent)}
+.destaque p{color:var(--muted);max-width:44ch}
+.cartoes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.cartao{border:1px solid var(--line);border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:4px;min-width:0}
+.cartao .k{font-size:.8rem;color:var(--muted)}
+.cartao .v{font-weight:700;font-size:1.25rem}
+.cartao .s{font-size:.8rem;color:var(--muted)}
+.fases{display:flex;flex-direction:column;gap:0;border-top:1px solid var(--line)}
+.fase{display:grid;grid-template-columns:1fr auto auto;gap:4px 16px;align-items:baseline;padding:10px 0;border-bottom:1px solid var(--line);font-size:.92rem}
+.fase .q{font-weight:600}
+.fase .c{text-align:right}
+.fase .c small{display:block;color:var(--muted);font-size:.76rem}
+.aviso{font-size:.82rem;color:var(--muted);background:var(--bg);border-radius:10px;padding:12px 14px}
+.aviso b{color:var(--ink)}
+
+/* formulário */
+.form{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:26px;display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);gap:28px;margin-bottom:72px;scroll-margin-top:16px}
+.form .txt{display:flex;flex-direction:column;gap:12px}
+.form form{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.form form .full{grid-column:1/-1}
+.check{display:flex;gap:10px;align-items:flex-start;font-size:.85rem;color:var(--muted)}
+.check input{margin-top:3px;width:18px;height:18px;accent-color:var(--accent);flex:none}
+.msg{font-size:.92rem;font-weight:500}
+.msg.erro{color:var(--alert)}
+.msg.ok{color:var(--ok)}
+.hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+
+/* como funciona */
+.como{display:flex;flex-direction:column;gap:24px;margin-bottom:72px}
+.passos{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.passo{border-top:3px solid var(--accent);padding-top:14px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.passo p{color:var(--muted);font-size:.95rem}
+.selo{display:inline-block;font-size:.75rem;font-weight:600;background:var(--folga-soft);color:var(--ink);border-radius:99px;padding:3px 10px;width:max-content}
+
+/* dúvidas */
+.faq{display:flex;flex-direction:column;gap:16px;margin-bottom:72px;max-width:760px}
+details{border-bottom:1px solid var(--line);padding:14px 0}
+summary{cursor:pointer;font-weight:600;font-size:1.02rem;list-style:none;display:flex;justify-content:space-between;gap:12px}
+summary::after{content:"+";color:var(--accent);font-weight:700}
+details[open] summary::after{content:"–"}
+details p{margin-top:10px;color:var(--muted);max-width:65ch}
+
+footer{border-top:1px solid var(--line);padding-block:28px 40px;font-size:.85rem;color:var(--muted);display:flex;flex-direction:column;gap:8px}
+
+@media (max-width:860px){
+  .hero{grid-template-columns:1fr;gap:28px;padding-block:20px 40px}
+  .painel{grid-template-columns:1fr}
+  .entradas{border-right:0;border-bottom:1px solid var(--line)}
+  .form{grid-template-columns:1fr}
+  .passos{grid-template-columns:1fr}
+}
+@media (max-width:560px){
+  .prazos{grid-template-columns:1fr}
+  .prazo,.prazo + .prazo{padding:14px 0;border-left:0}
+  .prazo + .prazo{border-top:1px solid var(--line)}
+  .form form{grid-template-columns:1fr}
+  .cartoes{grid-template-columns:1fr}
+  .entradas,.saida,.form{padding:18px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="top">
+  <a class="marca" href="/">Escala Certa <small>um produto NEXA</small></a>
+  <a class="btn ghost" href="#simulador">Simular grátis</a>
+</header>
+
+<section class="hero">
+  <div class="txt">
+    <span class="eyebrow">Fim da escala 6x1 · EC 141/2026</span>
+    <h1>A 6x1 acabou. Quanto isso vai custar para a sua empresa?</h1>
+    <p class="lead">A jornada cai para 42 horas em dezembro e para 40 horas, com duas folgas por semana, em dezembro de 2027. Descubra em um minuto quantas pessoas você vai precisar e quanto isso pesa na folha.</p>
+    <div class="ctas">
+      <a class="btn" href="#simulador">Simular agora</a>
+      <a class="btn ghost" href="#lista">Quero a escala pronta</a>
+    </div>
+  </div>
+  <figure class="semanas" aria-label="Comparação entre a semana em 6x1 e em 5x2">
+    <div class="semana">
+      <div class="rot"><b>Hoje · 6x1</b><span>44 h por semana</span></div>
+      <div class="dias"><span class="dia">seg</span><span class="dia">ter</span><span class="dia">qua</span><span class="dia">qui</span><span class="dia">sex</span><span class="dia">sáb</span><span class="dia f">dom</span></div>
+    </div>
+    <div class="semana">
+      <div class="rot"><b>Dez/2026</b><span>42 h por semana</span></div>
+      <div class="dias"><span class="dia">seg</span><span class="dia">ter</span><span class="dia">qua</span><span class="dia">qui</span><span class="dia">sex</span><span class="dia">sáb</span><span class="dia f">dom</span></div>
+    </div>
+    <div class="semana">
+      <div class="rot"><b>Dez/2027 · 5x2</b><span>40 h por semana</span></div>
+      <div class="dias"><span class="dia">seg</span><span class="dia f">ter</span><span class="dia">qua</span><span class="dia">qui</span><span class="dia">sex</span><span class="dia">sáb</span><span class="dia f">dom</span></div>
+    </div>
+    <div class="legenda"><span><i></i>trabalho</span><span><i class="f"></i>folga</span></div>
+  </figure>
+</section>
+
+<section class="prazos" aria-label="Prazos da mudança">
+  <div class="prazo"><span class="q">Até dezembro de 2026</span><span class="v tnum">44 h</span><p>Vale a regra atual: até 44 horas por semana, em seis dias de trabalho.</p></div>
+  <div class="prazo"><span class="q">Dezembro de 2026</span><span class="v tnum">42 h</span><p>Dois meses depois da promulgação, o limite cai para 42 horas por semana.</p></div>
+  <div class="prazo"><span class="q">Dezembro de 2027</span><span class="v tnum">40 h + 2 folgas</span><p>Até 8 horas por dia e dois dias de descanso por semana, sem redução de salário.</p></div>
+</section>
+
+<section class="sim" id="simulador" aria-labelledby="sim-t">
+  <header>
+    <span class="eyebrow">Simulador gratuito</span>
+    <h2 id="sim-t">Veja o impacto na sua equipe</h2>
+    <p class="muted">Os números mudam enquanto você digita. Nada é enviado até você pedir.</p>
+  </header>
+
+  <div class="abas" role="tablist" aria-label="Quem está simulando">
+    <button class="aba" role="tab" id="aba-empresa" aria-selected="true" data-perfil="empresa">Tenho uma empresa</button>
+    <button class="aba" role="tab" id="aba-rh" aria-selected="false" data-perfil="rh">Sou do RH ou DP</button>
+    <button class="aba" role="tab" id="aba-contador" aria-selected="false" data-perfil="contador">Sou contador</button>
+  </div>
+
+  <div class="painel" role="tabpanel" aria-labelledby="aba-empresa" id="painel">
+    <div class="entradas">
+      <div class="campo" id="c-clientes" hidden>
+        <label for="clientes">Clientes com funcionários em 6x1</label>
+        <input id="clientes" type="number" inputmode="numeric" min="1" max="2000" value="40">
+        <span class="ajuda">Quantas empresas da sua carteira trabalham em 6x1.</span>
+      </div>
+      <div class="campo">
+        <label for="funcionarios" id="l-funcionarios">Funcionários em 6x1</label>
+        <input id="funcionarios" type="number" inputmode="numeric" min="1" max="5000" value="12">
+        <span class="ajuda" id="a-funcionarios">Quem trabalha seis dias e folga um.</span>
+      </div>
+      <div class="campo">
+        <label for="salario">Salário médio</label>
+        <div class="prefixo"><span>R$</span><input id="salario" type="number" inputmode="decimal" min="0" step="50" value="2100"></div>
+      </div>
+      <div class="campo">
+        <span class="campo-rot" id="l-dias" style="font-weight:600;font-size:.95rem">Dias abertos por semana</span>
+        <div class="seg" role="group" aria-labelledby="l-dias">
+          <button type="button" data-dias="5" aria-pressed="false">5 dias</button>
+          <button type="button" data-dias="6" aria-pressed="true">6 dias</button>
+          <button type="button" data-dias="7" aria-pressed="false">7 dias</button>
+        </div>
+      </div>
+      <div class="campo">
+        <label for="encargos">Encargos e provisões</label>
+        <select id="encargos">
+          <option value="0.35">35% (Simples Nacional, estimativa baixa)</option>
+          <option value="0.4" selected>40% (estimativa padrão)</option>
+          <option value="0.7">70% (Lucro Presumido ou Real)</option>
+        </select>
+        <span class="ajuda">Férias, 13º, FGTS e contribuições. Seu contador sabe o número exato.</span>
+      </div>
+    </div>
+
+    <div class="saida" aria-live="polite">
+      <div class="destaque">
+        <span class="eyebrow" id="r-rot">Em dezembro de 2027 você vai precisar de</span>
+        <span class="n tnum" id="r-pessoas">+3 pessoas</span>
+        <p id="r-frase">para manter o mesmo número de pessoas trabalhando em cada dia.</p>
+      </div>
+      <div class="cartoes">
+        <div class="cartao"><span class="k">Contratando</span><span class="v tnum" id="r-contratar">R$ 0</span><span class="s" id="r-contratar-s">por mês</span></div>
+        <div class="cartao"><span class="k">Só com hora extra</span><span class="v tnum" id="r-he">R$ 0</span><span class="s" id="r-he-s">por mês</span></div>
+      </div>
+      <div class="fases">
+        <div class="fase"><span class="q">Dez/2026 · 42 h</span><span class="c tnum" id="f1-p">+1</span><span class="c tnum" id="f1-c">R$ 0<small>por mês</small></span></div>
+        <div class="fase"><span class="q">Dez/2027 · 40 h e 2 folgas</span><span class="c tnum" id="f2-p">+3</span><span class="c tnum" id="f2-c">R$ 0<small>por mês</small></span></div>
+      </div>
+      <p class="aviso" id="r-aviso"></p>
+      <a class="btn" href="#lista" id="r-cta">Quero a escala 5x2 pronta da minha equipe</a>
+    </div>
+  </div>
+</section>
+
+<section class="form" id="lista" aria-labelledby="lista-t">
+  <div class="txt">
+    <span class="eyebrow">Lista de lançamento</span>
+    <h2 id="lista-t">Receba a escala 5x2 pronta, já dentro da lei</h2>
+    <p class="muted" id="lista-texto">A Escala Certa monta a escala da sua equipe, mostra o custo antes de você publicar e manda a escala de cada pessoa pelo WhatsApp. Quem entra na lista agora tem condição de fundador no lançamento.</p>
+  </div>
+  <form id="f" novalidate>
+    <div class="campo"><label for="nome">Seu nome</label><input id="nome" name="nome" autocomplete="name" required></div>
+    <div class="campo"><label for="empresa">Empresa</label><input id="empresa" name="empresa" autocomplete="organization"></div>
+    <div class="campo"><label for="email">E-mail</label><input id="email" name="email" type="email" autocomplete="email" required></div>
+    <div class="campo"><label for="whatsapp">WhatsApp com DDD</label><input id="whatsapp" name="whatsapp" type="tel" inputmode="tel" autocomplete="tel" placeholder="(51) 99999-9999" required></div>
+    <div class="hp" aria-hidden="true"><label for="site">Site</label><input id="site" name="site" tabindex="-1" autocomplete="off"></div>
+    <label class="check full"><input type="checkbox" id="consentimento"> Autorizo a NEXA a falar comigo por e-mail e WhatsApp sobre a Escala Certa. Posso pedir para sair a qualquer momento.</label>
+    <div class="full" style="display:flex;flex-wrap:wrap;gap:12px;align-items:center">
+      <button class="btn" type="submit" id="enviar">Entrar na lista</button>
+      <span class="msg" id="msg" role="status"></span>
+    </div>
+  </form>
+</section>
+
+<section class="como" aria-labelledby="como-t">
+  <span class="eyebrow">Como vai funcionar</span>
+  <h2 id="como-t">Da escala no papel para a escala no WhatsApp</h2>
+  <div class="passos">
+    <div class="passo"><span class="selo">em lançamento</span><h3>Monte a escala em minutos</h3><p>Informe a equipe, o horário e os dias de mais movimento. A escala sai com as duas folgas, os domingos e os intervalos certos.</p></div>
+    <div class="passo"><span class="selo">em lançamento</span><h3>Veja o custo antes de publicar</h3><p>Compare contratar, pagar hora extra ou chamar freelancer, em reais, antes de decidir.</p></div>
+    <div class="passo"><span class="selo">em lançamento</span><h3>Cada pessoa recebe no WhatsApp</h3><p>A equipe confirma a escala e pede troca de folga pelo WhatsApp. Você aprova com um toque.</p></div>
+  </div>
+</section>
+
+<section class="faq" aria-labelledby="faq-t">
+  <h2 id="faq-t">Dúvidas</h2>
+  <details><summary>Quando a regra muda?</summary><p>A Emenda Constitucional 141 foi promulgada em outubro de 2026. O limite cai para 42 horas por semana dois meses depois da publicação, em dezembro de 2026, e para 40 horas, com dois dias de descanso por semana, catorze meses depois, em dezembro de 2027. Confira as datas exatas no Diário Oficial ou com seu contador.</p></details>
+  <details><summary>Quem fica de fora?</summary><p>Servidores públicos e empregados com diploma de nível superior que ganham pelo menos R$ 21.188 por mês. Empresas terceirizadas que prestam serviço ao poder público têm 12 meses depois da promulgação.</p></details>
+  <details><summary>O salário pode diminuir?</summary><p>Não. A jornada cai sem redução de salário. Por isso o valor de cada hora sobe cerca de 10% quando a jornada chega a 40 horas, e a hora extra fica mais cara.</p></details>
+  <details><summary>E a convenção coletiva da minha categoria?</summary><p>A convenção pode ter regras próprias de domingo, feriado e compensação. O simulador usa a regra geral. Na escala pronta, as regras da sua convenção entram no cálculo.</p></details>
+  <details><summary>Os números do simulador são exatos?</summary><p>São uma estimativa para decidir com antecedência. O cálculo supõe que hoje a equipe trabalha 44 horas em seis dias e que você quer manter a mesma cobertura. Hora extra considera adicional de 50% e reflexos estimados em 25%. Para a decisão final, confirme com seu contador ou advogado trabalhista.</p></details>
+</section>
+
+<footer>
+  <span><b>Escala Certa</b> é um produto da NEXA · <a href="https://nexatech.ia.br">nexatech.ia.br</a></span>
+  <span>Simulação com base na Emenda Constitucional 141/2026. Não substitui orientação jurídica ou contábil.</span>
+  <span>Seus dados ficam com a NEXA e só são usados para falar sobre a Escala Certa.</span>
+</footer>
+
+</div>
+
+<script type="module">
+import { simular, simularCarteira } from './simulador.js';
+
+const $ = (id) => document.getElementById(id);
+const brl = (v) => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 });
+const pct = (v) => (v * 100).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + '%';
+const pessoas = (n) => (n === 0 ? 'nenhuma contratação' : `+${n} ${n === 1 ? 'pessoa' : 'pessoas'}`);
+
+let perfil = 'empresa';
+let dias = 6;
+let ultima = null;
+
+// guarda os parâmetros de campanha da visita
+const utm = {};
+try {
+  const q = new URLSearchParams(location.search);
+  for (const k of ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term', 'fbclid', 'gclid']) {
+    if (q.get(k)) utm[k] = q.get(k).slice(0, 120);
+  }
+  if (Object.keys(utm).length) sessionStorage.setItem('ec-utm', JSON.stringify(utm));
+  else Object.assign(utm, JSON.parse(sessionStorage.getItem('ec-utm') || '{}'));
+} catch {}
+
+const TEXTOS = {
+  empresa: {
+    lf: 'Funcionários em 6x1', af: 'Quem trabalha seis dias e folga um.',
+    cta: 'Quero a escala 5x2 pronta da minha equipe',
+    lista: 'A Escala Certa monta a escala da sua equipe, mostra o custo antes de você publicar e manda a escala de cada pessoa pelo WhatsApp. Quem entra na lista agora tem condição de fundador no lançamento.',
+    titulo: 'Receba a escala 5x2 pronta, já dentro da lei',
+  },
+  rh: {
+    lf: 'Funcionários em 6x1', af: 'Some todas as unidades ou simule uma loja por vez.',
+    cta: 'Quero a escala pronta para apresentar à diretoria',
+    lista: 'Leve para a diretoria o custo de cada caminho e a escala 5x2 pronta para publicar. A equipe recebe a escala e pede troca de folga pelo WhatsApp. Quem entra na lista agora tem condição de fundador no lançamento.',
+    titulo: 'Chegue na diretoria com a escala e o custo prontos',
+  },
+  contador: {
+    lf: 'Funcionários por cliente, em média', af: 'Um cliente típico da sua carteira.',
+    cta: 'Quero oferecer a escala pronta aos meus clientes',
+    lista: 'Entregue a escala 5x2 de todos os seus clientes com a marca do seu escritório, sem montar planilha por planilha. Escritórios que entram na lista agora participam do piloto com condição de fundador.',
+    titulo: 'A escala 5x2 dos seus clientes, com a marca do seu escritório',
+  },
+};
+
+function calcular() {
+  const base = { funcionarios: +$('funcionarios').value, salario: +$('salario').value, encargos: +$('encargos').value, diasAbertos: dias };
+  if (perfil === 'contador') {
+    const c = simularCarteira({ ...base, clientes: +$('clientes').value, mediaFuncionarios: base.funcionarios });
+    const r = c.porCliente;
+    ultima = { perfil, ...base, clientes: c.clientes, contratacoesNaCarteira: c.contratacoesNaCarteira, custoCarteiraMes: Math.round(c.custoCarteiraMes) };
+    $('r-rot').textContent = 'Em dezembro de 2027, na sua carteira:';
+    $('r-pessoas').textContent = `${c.funcionariosAfetados.toLocaleString('pt-BR')} pessoas`;
+    $('r-frase').textContent = `precisam de escala nova. Seus clientes vão ter de contratar cerca de ${c.contratacoesNaCarteira.toLocaleString('pt-BR')} pessoas para manter a cobertura.`;
+    $('r-contratar').textContent = brl(r.fase2.custoContratarMes);
+    $('r-contratar-s').textContent = `por mês, por cliente (${pct(r.fase2.pctFolhaContratar)} da folha)`;
+    $('r-he').textContent = brl(c.custoCarteiraMes);
+    $('r-he-s').textContent = 'por mês, somando a carteira';
+    document.querySelector('.cartao:nth-child(1) .k').textContent = 'Custo de contratar';
+    document.querySelector('.cartao:nth-child(2) .k').textContent = 'Na carteira toda';
+    $('f1-p').textContent = `+${r.fase1.contratarMesmaEquipePorDia}`;
+    $('f1-c').innerHTML = `${brl(r.fase1.custoContratarMes)}<small>por cliente/mês</small>`;
+    $('f2-p').textContent = `+${r.fase2.contratarMesmaEquipePorDia}`;
+    $('f2-c').innerHTML = `${brl(r.fase2.custoContratarMes)}<small>por cliente/mês</small>`;
+    $('r-aviso').innerHTML = `<b>${c.clientes} clientes</b> vão pedir ajuda para refazer a escala até dezembro. A hora de cada funcionário fica ${pct(r.aumentoValorHora)} mais cara com 40 horas.`;
+    return;
+  }
+  const r = simular(base);
+  ultima = { perfil, ...base, contratar2027: r.fase2.contratarMesmaEquipePorDia, custoContratarMes: Math.round(r.fase2.custoContratarMes), custoHoraExtraMes: Math.round(r.fase2.custoHoraExtraMes) };
+  document.querySelector('.cartao:nth-child(1) .k').textContent = 'Contratando';
+  document.querySelector('.cartao:nth-child(2) .k').textContent = 'Só com hora extra';
+  $('r-rot').textContent = 'Em dezembro de 2027 você vai precisar de';
+  $('r-pessoas').textContent = pessoas(r.fase2.contratarMesmaEquipePorDia);
+  $('r-frase').textContent = r.fase2.contratarMesmaEquipePorDia > r.fase2.contratarSoHoras
+    ? `para manter o mesmo número de pessoas em cada dia. Só para repor as horas, seriam ${pessoas(r.fase2.contratarSoHoras).replace('+', '')}.`
+    : 'para repor as horas que a equipe deixa de trabalhar.';
+  $('r-contratar').textContent = brl(r.fase2.custoContratarMes);
+  $('r-contratar-s').textContent = `por mês · ${pct(r.fase2.pctFolhaContratar)} da folha`;
+  $('r-he').textContent = brl(r.fase2.custoHoraExtraMes);
+  $('r-he-s').textContent = `por mês · ${pct(r.fase2.pctFolhaHoraExtra)} da folha`;
+  $('f1-p').textContent = `+${r.fase1.contratarMesmaEquipePorDia}`;
+  $('f1-c').innerHTML = `${brl(r.fase1.custoContratarMes)}<small>por mês</small>`;
+  $('f2-p').textContent = `+${r.fase2.contratarMesmaEquipePorDia}`;
+  $('f2-c').innerHTML = `${brl(r.fase2.custoContratarMes)}<small>por mês</small>`;
+  const heDia = r.fase2.horaExtraPorPessoaDia.toLocaleString('pt-BR', { maximumFractionDigits: 1 });
+  $('r-aviso').innerHTML = `<b>Hora extra não resolve as duas folgas.</b> Ela repõe horas (cerca de ${heDia} h por pessoa em cada dia trabalhado), mas não traz ninguém no dia de folga. Hora extra todo dia também vira risco trabalhista. A hora de cada pessoa fica ${pct(r.aumentoValorHora)} mais cara com 40 horas.`;
+}
+
+function trocarPerfil(p) {
+  perfil = p;
+  document.querySelectorAll('.aba').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.perfil === p)));
+  $('painel').setAttribute('aria-labelledby', `aba-${p}`);
+  const t = TEXTOS[p];
+  $('c-clientes').hidden = p !== 'contador';
+  $('l-funcionarios').textContent = t.lf;
+  $('a-funcionarios').textContent = t.af;
+  $('r-cta').textContent = t.cta;
+  $('lista-texto').textContent = t.lista;
+  $('lista-t').textContent = t.titulo;
+  if (p === 'contador' && +$('funcionarios').value > 60) $('funcionarios').value = 10;
+  calcular();
+}
+
+document.querySelectorAll('.aba').forEach((b) => b.addEventListener('click', () => trocarPerfil(b.dataset.perfil)));
+document.querySelectorAll('.seg button').forEach((b) => b.addEventListener('click', () => {
+  dias = +b.dataset.dias;
+  document.querySelectorAll('.seg button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+  calcular();
+}));
+['funcionarios', 'salario', 'encargos', 'clientes'].forEach((id) => $(id).addEventListener('input', calcular));
+
+$('f').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const msg = $('msg');
+  msg.className = 'msg';
+  msg.textContent = '';
+  const dados = {
+    nome: $('nome').value, empresa: $('empresa').value, email: $('email').value, whatsapp: $('whatsapp').value,
+    site: $('site').value, consentimento: $('consentimento').checked, perfil,
+    funcionarios: perfil === 'contador' ? `${$('clientes').value} clientes` : $('funcionarios').value,
+    simulacao: ultima, utm, pagina: location.href.slice(0, 300), referrer: document.referrer.slice(0, 300),
+  };
+  if (!dados.nome.trim() || !dados.email.trim() || !dados.whatsapp.trim()) {
+    msg.className = 'msg erro'; msg.textContent = 'Preencha nome, e-mail e WhatsApp.'; return;
+  }
+  if (!dados.consentimento) { msg.className = 'msg erro'; msg.textContent = 'Marque a autorização de contato para continuar.'; return; }
+  const botao = $('enviar');
+  botao.disabled = true; botao.textContent = 'Enviando…';
+  try {
+    const resp = await fetch('/api/lead', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(dados) });
+    const r = await resp.json().catch(() => ({}));
+    if (!resp.ok) throw new Error(r.erro || 'Não conseguimos salvar agora. Tente de novo em alguns minutos.');
+    msg.className = 'msg ok';
+    msg.textContent = 'Pronto, você está na lista. Vamos falar com você pelo WhatsApp.';
+    $('f').reset();
+    if (typeof fbq === 'function') fbq('track', 'Lead');
+  } catch (err) {
+    msg.className = 'msg erro';
+    msg.textContent = err.message;
+  } finally {
+    botao.disabled = false; botao.textContent = 'Entrar na lista';
+  }
+});
+
+calcular();
+</script>
+</body>
+</html>
