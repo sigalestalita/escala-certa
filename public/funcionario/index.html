@@ -98,7 +98,7 @@ function desenhar(msg) {
         const t = c.turno ? tPor[c.turno] : null;
         const cls = ['dia', t ? '' : 'folga', d < D.hoje ? 'passado' : '', d === D.hoje ? 'hoje' : ''].join(' ');
         return `<div class="${cls}"><span class="d">${DIAS[ds(d)].slice(0, 3)}<small>${dm(d)}</small></span>
-          <span class="t">${t ? `${esc(t.nome)}<small>${t.inicio} às ${t.fim}${t.intervalo_min ? ` · ${t.intervalo_min} min de intervalo` : ''}</small>` : 'Folga'}${d === D.hoje ? ' <small>hoje</small>' : ''}</span>
+          <span class="t">${t ? `${esc(t.nome)}<small>${t.inicio} às ${t.fim}${t.intervalo_min ? ` · ${t.intervalo_min} min de intervalo` : ''}</small>` : c.motivo === 'feriado' ? 'Feriado' : c.motivo === 'fechado' ? 'Folga · loja fechada' : 'Folga'}${d === D.hoje ? ' <small>hoje</small>' : ''}</span>
           <span class="h">${t ? horas(t) : ''}</span></div>`;
       }).join('');
       return `<div class="cartao"><h2>Semana de ${dm(ini)} a ${dm(soma(ini, 6))}</h2>${linhas}</div>`;
