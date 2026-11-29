@@ -106,4 +106,16 @@ for (const d of dias.filter((x) => diaSemana(x) >= 1 && diaSemana(x) <= 6 && x !
   if (!r9.buracos.some((b) => b.data === d && b.cargo === 'caixa')) assert.ok(caixas >= 1, `caixa na manhã de ${d}`);
 }
 
+// 10. exigência de cargo fica DENTRO do total do turno (7 pessoas, sendo 3 caixas = 7, não 10)
+const demDentro = [];
+for (const d of [1, 2, 3, 4, 5, 6]) demDentro.push({ dia: d, turno: 'm', minimo: 4 }, { dia: d, turno: 'm', cargo: 'caixa', minimo: 2 }, { dia: d, turno: 't', minimo: 3 });
+const r10 = gerarEscala(base({ funcionarios: comCargo, demanda: demDentro, diasAbertos: [1, 2, 3, 4, 5, 6] }));
+assert.equal(r10.cobertura['2027-12-20'].m.minimo, 4);
+assert.equal(r10.erros, 0);
+assert.equal(r10.buracos.length, 0, JSON.stringify(r10.buracos.slice(0, 3)));
+// só linhas com cargo: o total é a soma delas
+const soCargo = [1, 2, 3, 4, 5].flatMap((d) => [{ dia: d, turno: 'm', cargo: 'caixa', minimo: 1 }, { dia: d, turno: 'm', cargo: 'vendedor', minimo: 2 }]);
+const r11 = gerarEscala(base({ funcionarios: comCargo, demanda: soCargo, diasAbertos: [1, 2, 3, 4, 5] }));
+assert.equal(r11.cobertura['2027-12-20'].m.minimo, 3);
+
 console.log('motor: todos os testes passaram');

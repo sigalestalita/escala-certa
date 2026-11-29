@@ -125,6 +125,23 @@ function demandaDoDia(ctx, iso) {
   return ctx.demanda.filter((d) => d.dia === ds);
 }
 
+// O que cada turno precisa no dia. As linhas com cargo são exigências DENTRO do total do turno:
+// "manhã com 7, sendo pelo menos 3 caixas" pede 7 pessoas, não 10.
+// Se o turno só tem linhas com cargo, o total é a soma delas.
+function exigencias(ctx, iso) {
+  const out = {};
+  for (const d of demandaDoDia(ctx, iso)) {
+    const e = (out[d.turno] = out[d.turno] || { geral: 0, cargos: {} });
+    if (d.cargo) e.cargos[d.cargo] = (e.cargos[d.cargo] || 0) + d.minimo;
+    else e.geral += d.minimo;
+  }
+  for (const e of Object.values(out)) {
+    e.somaCargos = Object.values(e.cargos).reduce((a, b) => a + b, 0);
+    e.total = Math.max(e.geral, e.somaCargos);
+  }
+  return out;
+}
+
 // ---------- geração ----------
 
 export function gerarEscala(entrada) {
@@ -145,7 +162,7 @@ export function gerarEscala(entrada) {
   // ---- fase A: folgas de cada semana ----
   for (let s = 0; s < ctx.semanas; s++) {
     const semana = dias.slice(s * 7, s * 7 + 7);
-    const pessoasNoDia = semana.map((iso) => demandaDoDia(ctx, iso).reduce((t, d) => t + d.minimo, 0));
+    const pessoasNoDia = semana.map((iso) => Object.values(exigencias(ctx, iso)).reduce((t, e) => t + e.total, 0));
     const podeTrabalhar = (f, iso) => ctx.aberto(iso) && !f.indisponivel.has(diaSemana(iso)) && !f.ausencias.has(iso);
     const capacidade = semana.map((iso) => funcionarios.filter((f) => podeTrabalhar(f, iso)).length);
     const ordem = [...funcionarios].sort((a, b) =>
@@ -184,6 +201,55 @@ export function gerarEscala(entrada) {
         if (melhor < 0) break;
         folga[melhor] = true; capacidade[melhor]--; faltam--;
       }
+    }
+
+    // ajuste: folga que caiu em dia com falta (de gente ou de um cargo) vai para um dia com sobra na mesma semana
+    const exigSemana = semana.map((iso) => exigencias(ctx, iso));
+    const precisaCargo = semana.map((_, d) => {
+      const r = {};
+      for (const e of Object.values(exigSemana[d])) for (const [c, n] of Object.entries(e.cargos)) r[c] = (r[c] || 0) + n;
+      return r;
+    });
+    const temCargo = (d, c) => ordem.filter((f) => f.cargo === c && !folgas[f.id][d]).length;
+    const folgaDeTrabalho = (f, d) => folgas[f.id][d] && !forcadas[f.id][d];
+    for (let volta = 0; volta < 60; volta++) {
+      // o dia mais apertado: primeiro falta de cargo, depois falta de gente
+      let alvo = null;
+      for (let d = 0; d < 7; d++) {
+        if (!ctx.aberto(semana[d])) continue;
+        for (const [c, n] of Object.entries(precisaCargo[d])) {
+          const falta = n - temCargo(d, c);
+          if (falta > 0 && (!alvo || falta > alvo.falta)) alvo = { d, c, falta };
+        }
+      }
+      if (!alvo) {
+        for (let d = 0; d < 7; d++) {
+          const falta = pessoasNoDia[d] - capacidade[d];
+          if (falta > 0 && (!alvo || falta > alvo.falta)) alvo = { d, c: null, falta };
+        }
+      }
+      if (!alvo) break;
+      let melhor = null;
+      for (const f of ordem) {
+        if (!folgaDeTrabalho(f, alvo.d)) continue;
+        if (alvo.c && f.cargo !== alvo.c) continue;
+        for (let k = 0; k < 7; k++) {
+          if (k === alvo.d || folgas[f.id][k] || forcadas[f.id][k] || !podeTrabalhar(f, semana[k])) continue;
+          const sobra = capacidade[k] - 1 - pessoasNoDia[k];
+          if (sobra < 0) continue;
+          if (f.cargo && precisaCargo[k][f.cargo] && temCargo(k, f.cargo) - 1 < precisaCargo[k][f.cargo]) continue;
+          const nota = sobra * 10 + (f.folgaPreferida.has(diaSemana(semana[k])) ? 5 : 0) + (k === 6 ? 2 : 0);
+          if (!melhor || nota > melhor.nota) melhor = { f, k, nota };
+        }
+      }
+      if (!melhor) break;
+      folgas[melhor.f.id][alvo.d] = false; capacidade[alvo.d]++;
+      folgas[melhor.f.id][melhor.k] = true; capacidade[melhor.k]--;
+    }
+
+    for (const f of ordem) {
+      const folga = folgas[f.id];
+      const forcada = forcadas[f.id];
       // nunca mais de N dias seguidos de trabalho
       let seq = sequencia[f.id];
       for (let d = 0; d < 7; d++) {
@@ -224,7 +290,11 @@ export function gerarEscala(entrada) {
       return j.ini - ultimoFim[f.id] >= regras.interjornadaH * 60;
     };
     const vagas = [];
-    for (const d of demandaDoDia(ctx, iso)) for (let k = 0; k < d.minimo; k++) vagas.push(d);
+    const exig = exigencias(ctx, iso);
+    for (const [turno, e] of Object.entries(exig)) {
+      for (const [cargo, n] of Object.entries(e.cargos)) for (let k = 0; k < n; k++) vagas.push({ turno, cargo });
+      for (let k = 0; k < e.total - e.somaCargos; k++) vagas.push({ turno, cargo: null });
+    }
     vagas.sort((a, b) => (b.cargo ? 1 : 0) - (a.cargo ? 1 : 0) || minutos(ctx.turnoPorId[a.turno].inicio) - minutos(ctx.turnoPorId[b.turno].inicio));
 
     const atribui = (f, t) => {
@@ -248,7 +318,7 @@ export function gerarEscala(entrada) {
 
     // quem foi escalado para trabalhar e sobrou: reforça o turno do dia que está mais apertado
     const peso = {};
-    for (const d of demandaDoDia(ctx, iso)) peso[d.turno] = (peso[d.turno] || 0) + d.minimo;
+    for (const [turno, e] of Object.entries(exig)) peso[turno] = e.total;
     const noTurno = {};
     for (const f of quem) { const c = alocacoes[f.id][iso]; if (c && c.turno) noTurno[c.turno] = (noTurno[c.turno] || 0) + 1; }
     for (const f of quem) {
@@ -350,27 +420,19 @@ export function avaliarEscala(entrada, alocacoes) {
       }
     }
     cobertura[iso] = {};
-    const porTurno = {};
-    for (const d of demandaDoDia(ctx, iso)) {
-      porTurno[d.turno] = porTurno[d.turno] || [];
-      porTurno[d.turno].push(d);
-    }
+    const exigDia = exigencias(ctx, iso);
     for (const t of ctx.turnos) {
-      const exig = porTurno[t.id] || [];
-      const minimo = exig.reduce((a2, d) => a2 + d.minimo, 0);
+      const e = exigDia[t.id] || { total: 0, cargos: {} };
+      const minimo = e.total;
       const tem = cont[t.id]?.total || 0;
       cobertura[iso][t.id] = { minimo, tem };
-      for (const d of exig) {
-        const temCargo = d.cargo ? cont[t.id]?.cargos[d.cargo] || 0 : tem;
-        const falta = d.cargo ? d.minimo - temCargo : 0;
-        if (falta > 0) buracos.push({ data: iso, turno: t.id, cargo: d.cargo, faltam: falta, horas: falta * t.horas });
+      let faltaCargos = 0;
+      for (const [cargo, n] of Object.entries(e.cargos)) {
+        const falta = n - (cont[t.id]?.cargos[cargo] || 0);
+        if (falta > 0) { faltaCargos += falta; buracos.push({ data: iso, turno: t.id, cargo, faltam: falta, horas: falta * t.horas }); }
       }
-      const faltaTotal = minimo - tem;
-      if (faltaTotal > 0) {
-        const jaContado = buracos.filter((b) => b.data === iso && b.turno === t.id).reduce((a2, b) => a2 + b.faltam, 0);
-        const resto = faltaTotal - jaContado;
-        if (resto > 0) buracos.push({ data: iso, turno: t.id, cargo: null, faltam: resto, horas: resto * t.horas });
-      }
+      const resto = minimo - tem - faltaCargos;
+      if (resto > 0) buracos.push({ data: iso, turno: t.id, cargo: null, faltam: resto, horas: resto * t.horas });
     }
   }
   for (const b of buracos) {
@@ -418,10 +480,24 @@ export function avaliarEscala(entrada, alocacoes) {
 // depois o de mais movimento; se o dia não tem movimento, o turno sugerido.
 export function melhorTurnoNoDia(entrada, alocacoes, iso, funcionarioId, sugerido) {
   const r = avaliarEscala(entrada, alocacoes);
+  const ctx = normalizar(entrada);
   const f = (entrada.funcionarios || []).find((x) => x.id === funcionarioId);
   const permitidos = f && f.turnos && f.turnos.length ? new Set(f.turnos) : null;
+  const a = alocacoes[funcionarioId] || {};
+  // respeita as 11 h de descanso em relação ao dia anterior e ao seguinte
+  const descansa = (id) => {
+    const t = ctx.turnoPorId[id];
+    if (!t) return false;
+    const j = janelaTurno(t, iso, ctx.inicio);
+    const antes = ctx.turnoPorId[a[somaDias(iso, -1)]?.turno];
+    const depois = ctx.turnoPorId[a[somaDias(iso, 1)]?.turno];
+    if (antes && j.ini - janelaTurno(antes, somaDias(iso, -1), ctx.inicio).fim < ctx.regras.interjornadaH * 60) return false;
+    if (depois && janelaTurno(depois, somaDias(iso, 1), ctx.inicio).ini - j.fim < ctx.regras.interjornadaH * 60) return false;
+    return true;
+  };
+  if (sugerido && !descansa(sugerido)) sugerido = ctx.turnos.map((t) => t.id).find((id) => descansa(id) && (!permitidos || permitidos.has(id))) || sugerido;
   const opcoes = Object.entries(r.cobertura[iso] || {})
-    .filter(([id, c]) => c.minimo > 0 && (!permitidos || permitidos.has(id)))
+    .filter(([id, c]) => c.minimo > 0 && (!permitidos || permitidos.has(id)) && descansa(id))
     .sort((a, b) => (b[1].minimo - b[1].tem) - (a[1].minimo - a[1].tem) || b[1].minimo - a[1].minimo || (b[0] === sugerido) - (a[0] === sugerido));
   return opcoes.length ? opcoes[0][0] : sugerido;
 }
