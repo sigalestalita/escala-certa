@@ -7,7 +7,7 @@
 //   ADMIN_TOKEN            senha longa da área de administração da NEXA (/app/admin.html)
 // Opcionais, para o WhatsApp oficial (Meta Cloud API):
 //   WHATSAPP_TOKEN, WHATSAPP_PHONE_ID, WHATSAPP_VERIFY_TOKEN, WHATSAPP_APP_SECRET
-//   WHATSAPP_TEMPLATE (padrão: escala_publicada), WHATSAPP_IDIOMA (padrão: pt_BR)
+//   WHATSAPP_TEMPLATE (padrão: escala_pronta), WHATSAPP_IDIOMA (padrão: pt_BR)
 
 const PERFIS = new Set(['empresa', 'rh', 'contador']);
 
@@ -258,7 +258,6 @@ async function apiEnviarEscala(request, env) {
   if (!whatsappLigado(env)) {
     return json({ erro: 'O envio automático ainda não está ligado. Por enquanto, use “Abrir no WhatsApp” em cada pessoa.' }, 501);
   }
-  const origem = new URL(request.url).origin;
   const fim = somaDias(escala.inicio, escala.semanas * 7 - 1);
   const dm = (iso) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
   const pessoas = await rest(env, `ec_funcionarios?empresa_id=eq.${empresa.id}&ativo=is.true&select=id,nome,whatsapp,token`);
@@ -271,14 +270,18 @@ async function apiEnviarEscala(request, env) {
       await enviarWhats(env, para, {
         type: 'template',
         template: {
-          name: env.WHATSAPP_TEMPLATE || 'escala_publicada',
+          name: env.WHATSAPP_TEMPLATE || 'escala_pronta',
           language: { code: env.WHATSAPP_IDIOMA || 'pt_BR' },
-          components: [{ type: 'body', parameters: [
-            { type: 'text', text: String(p.nome).split(' ')[0] },
-            { type: 'text', text: empresa.nome },
-            { type: 'text', text: `${dm(escala.inicio)} a ${dm(fim)}` },
-            { type: 'text', text: `${origem}/e/${p.token}` },
-          ] }],
+          // modelo com dois botões: "Ver minha escala" (link com o token) e "Confirmo que vi" (resposta rápida)
+          components: [
+            { type: 'body', parameters: [
+              { type: 'text', text: String(p.nome).split(' ')[0] },
+              { type: 'text', text: empresa.nome },
+              { type: 'text', text: `${dm(escala.inicio)} a ${dm(fim)}` },
+            ] },
+            { type: 'button', sub_type: 'url', index: '0', parameters: [{ type: 'text', text: p.token }] },
+            { type: 'button', sub_type: 'quick_reply', index: '1', parameters: [{ type: 'payload', payload: 'CONFIRMAR' }] },
+          ],
         },
       });
       enviados++;
@@ -299,7 +302,7 @@ async function assinaturaValida(env, request, bruto) {
   const hex = [...new Uint8Array(mac)].map((b) => b.toString(16).padStart(2, '0')).join('');
   return iguais(hex, assinatura);
 }
-const CONFIRMA = /^(ok|okay|confirmo|confirmado|confirmada|sim|1|👍|✅|ciente|beleza|blz)[.! ]*$/i;
+const CONFIRMA = /^(ok|okay|confirmo|confirmo que vi|confirmado|confirmada|sim|1|👍|✅|ciente|beleza|blz)[.! ]*$/i;
 async function webhookWhats(request, env) {
   const url = new URL(request.url);
   if (request.method === 'GET') {

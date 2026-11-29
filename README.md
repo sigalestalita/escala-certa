@@ -44,15 +44,24 @@ O domínio `escalacerta.nexatech.ia.br` está declarado em `wrangler.jsonc` e é
 
 ## WhatsApp automático (opcional)
 
-Sem configuração, o painel envia por **Abrir no WhatsApp**: abre a conversa com a mensagem e o link prontos, e o gestor só aperta enviar. Para enviar a todos de uma vez pela API oficial da Meta:
+Sem configuração, o painel envia por **Abrir no WhatsApp**: abre a conversa com a mensagem e o link prontos, e o gestor só aperta enviar. Com a API oficial da Meta ligada, o botão **Enviar a todos pelo WhatsApp** manda a escala de cada pessoa de uma vez.
 
-1. No Meta Business, crie um app com WhatsApp e um número de envio.
-2. Crie o modelo de mensagem `escala_publicada`, categoria **Utilidade**, idioma **Português (BR)**, com este texto:
-   > Olá, {{1}}! Sua escala na {{2}} de {{3}} está pronta. Veja seus turnos e confirme por aqui: {{4}}
-3. Cadastre no Worker os Secrets: `WHATSAPP_TOKEN` (token permanente do usuário do sistema), `WHATSAPP_PHONE_ID`, `WHATSAPP_VERIFY_TOKEN` (qualquer texto) e `WHATSAPP_APP_SECRET` (chave secreta do app).
-4. No app da Meta, configure o webhook em `https://escalacerta.nexatech.ia.br/api/whatsapp/webhook`, com o mesmo `WHATSAPP_VERIFY_TOKEN`, e assine o campo `messages`.
+Modelo de mensagem `escala_pronta` (categoria **Utilidade**, idioma **pt_BR**):
 
-Quem responde "ok", "confirmo" ou "sim" tem a escala marcada como confirmada e recebe um obrigado.
+> Olá, {{1}}! Sua escala na {{2}} de {{3}} está pronta. Toque em "Ver minha escala" para conferir seus turnos e confirmar.
+
+Botões: **Ver minha escala** (link `https://escalacerta.nexatech.ia.br/e/{{1}}`, com o código pessoal da pessoa) e **Confirmo que vi** (resposta rápida).
+
+Segredos no Worker (tipo Secret):
+
+| Nome | O que é |
+|---|---|
+| `WHATSAPP_TOKEN` | token permanente de um usuário do sistema no Meta Business, com `whatsapp_business_messaging` |
+| `WHATSAPP_PHONE_ID` | o ID do número que envia (não é o número de telefone) |
+| `WHATSAPP_VERIFY_TOKEN` | texto combinado para a Meta confirmar o webhook |
+| `WHATSAPP_APP_SECRET` | chave secreta do app da Meta, para conferir a assinatura do webhook |
+
+Webhook: `https://escalacerta.nexatech.ia.br/api/whatsapp/webhook`, configurado só no número da Escala Certa (override por número), para não interferir no webhook do Compass. Quem toca em **Confirmo que vi** ou responde "ok", "confirmo" ou "sim" tem a escala marcada como confirmada.
 
 ## Ver os contatos da lista
 
