@@ -341,7 +341,8 @@ async function webhookWhats(request, env) {
 
 // ---------- administração da NEXA ----------
 function exigirAdmin(request, env) {
-  if (!env.ADMIN_TOKEN || String(env.ADMIN_TOKEN).length < 16) throw new Erro(503, 'A área de administração ainda não está configurada (segredo ADMIN_TOKEN).');
+  if (!env.ADMIN_TOKEN) throw new Erro(503, 'O Worker não encontrou o segredo ADMIN_TOKEN. Confira o nome e se ele está em Settings → Variables and Secrets (não em Build).');
+  if (String(env.ADMIN_TOKEN).length < 16) throw new Erro(503, `O segredo ADMIN_TOKEN tem ${String(env.ADMIN_TOKEN).length} caracteres. Use pelo menos 16.`);
   if (!iguais(request.headers.get('x-admin-token') || '', env.ADMIN_TOKEN)) throw new Erro(401, 'Senha de administração incorreta.');
 }
 async function apiAdmin(request, env, rota) {
